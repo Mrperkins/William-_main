@@ -19,7 +19,7 @@ One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `
 | `src/preview.js` | Sample websites: small four or five page sites. `KIND` (22 kinds of business), `FORM` (the form each one needs), `TYPE`, `TOP`. The name and town pick the design, so the same business always gets the same one |
 | `tools/feed.mjs`, `.github/workflows/feed.yml` | Moves daily research into the live portal and the owner's picks back. `POST /api/import` and `GET /api/feed` |
 | `feed/inbox/` | One file for each research run. `feed/state.json` is written by the workflow. Don't edit either by hand |
-| `tools/preview.mjs`, `preview/` | A copy of every page that works on GitHub Pages without a server. Run `node tools/preview.mjs` after changing a page, and never edit `preview/` by hand |
+| `tools/preview.mjs`, `preview/` | A copy of every page that works on GitHub Pages without a server. `.github/workflows/preview.yml` publishes it. Run `node tools/preview.mjs` after changing a page, and never edit `preview/` by hand |
 | `src/report.js` | The checkup report and its text version |
 | `public/index.html`, `how.html`, `demo.html`, `book.html` | A `<template>` with `{{values}}`, and a small component class at the bottom that fills it. `public/rt.js` is the runtime |
 | `public/admin.html` | The owner's portal, same pattern. It carries its own copies of the preview and report code |

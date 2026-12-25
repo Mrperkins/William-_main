@@ -1,0 +1,25 @@
+# Puts the clickable preview on GitHub Pages. Remove this when the real site is online.
+name: Preview page
+on:
+  push:
+    branches: [main]
+    paths: ['preview/**', 'public/**', 'index.html', '.github/workflows/preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir _site && cp -r index.html .nojekyll preview public _site/
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: go
+        uses: actions/deploy-pages@v4
