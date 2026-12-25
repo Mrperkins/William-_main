@@ -11,7 +11,7 @@ You make each account and enter each key yourself. Never paste a key into a chat
 | CLOUDFLARE_API_TOKEN | Cloudflare, My Profile, API Tokens, "Edit Cloudflare Workers", plus D1 Edit | Before going online |
 | CLOUDFLARE_ACCOUNT_ID | Cloudflare, Workers & Pages, on the right | Before going online |
 | ADMIN_EMAIL | The email you will sign in to the portal with | Before going online |
-| EMAIL_KEY, EMAIL_FROM | From Resend. The second is your hello@ address | Before going online |
+| EMAIL_KEY, EMAIL_FROM | From Resend. The second is your frontdesk@ address | Before going online |
 | STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY | Test keys first, then the live ones | To take payments |
 | JOBBER_CLIENT_ID, JOBBER_CLIENT_SECRET, JOBBER_VERSION | Jobber's Developer Center | To connect Jobber |
 | IMPORT_KEY | A long random text. Your to-do list makes one | For the daily research |
