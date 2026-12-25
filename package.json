@@ -1,1 +1,15 @@
-{ "name": "william-and-main", "private": true, "type": "module", "scripts": { "dev": "wrangler dev", "db": "wrangler d1 migrations apply william-and-main --remote", "deploy": "wrangler deploy" }, "devDependencies": { "wrangler": "4.177.0" } }
+{
+  "name": "william-and-main",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "build": "node tools/build.mjs",
+    "check": "node tools/build.mjs check",
+    "db": "wrangler d1 migrations apply william-and-main --remote",
+    "deploy": "node tools/deploy.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

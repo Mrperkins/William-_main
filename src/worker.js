@@ -2,56 +2,20 @@ import { price, SV, TAP, CHECKUP, CREDIT_DAYS } from './prices.js';
 import { report } from './report.js';
 import { site } from './preview.js';
 import { SECTIONS } from './questions.js';
+import { clientHost, clientPreview, clientDo, adminSite, me, photo } from './clients.js';
+import { legal, LEGAL_VERSION } from './legal.js';
+import { email } from './emails.js';
+import { COLLS, DAY, b64, clean, cookie, enc, fail, get, hash, isAdmin, isMail, iso, json, key, list, lock, mac, mail, merge, now, once, owner, put, rand, same, setC, slug, stripe, token, tooMany, un64, unlock, usd, who } from './core.js';
 
-const COLLS = ['research', 'checkups', 'leads', 'clients', 'work', 'people', 'payments', 'settings'];
-const DAY = 864e5, enc = new TextEncoder(), now = () => Date.now(), iso = (t = now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
-const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...h } });
-const fail = (m, s = 400) => json({ error: m }, s);
-const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))), un64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const rand = () => b64(crypto.getRandomValues(new Uint8Array(32))).replace(/[+/=]/g, (c) => ({ '+': '-', '/': '_', '=': '' })[c]);
-const hash = async (s) => b64(await crypto.subtle.digest('SHA-256', enc.encode(s)));
-const mac = async (k, s) => new Uint8Array(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', enc.encode(k), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(s)));
-const same = (a, b) => a.length === b.length && a.reduce((t, x, i) => t | (x ^ b[i]), 0) === 0;
-const clean = (v, n = 200) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n), isMail = (s) => /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(s);
-const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'client';
-const cookie = (r, n) => (r.headers.get('cookie') || '').split(/;\s*/).map((x) => x.split('=')).find((x) => x[0] === n)?.[1] || '';
-const setC = (n, v, age, url) => `${n}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${url.protocol === 'https:' ? '; Secure' : ''}`;
-const usd = (n) => '$' + Number(n).toLocaleString('en-US');
-
-/* Stored records */
-const put = (e, c, id, d) => e.DB.prepare('INSERT INTO docs(coll,id,json,at) VALUES(?,?,?,?) ON CONFLICT(coll,id) DO UPDATE SET json=excluded.json,at=excluded.at').bind(c, id, JSON.stringify(d), now()).run();
-const once = async (e, c, id, d) => (await e.DB.prepare('INSERT OR IGNORE INTO docs(coll,id,json,at) VALUES(?,?,?,?)').bind(c, id, JSON.stringify(d), now()).run()).meta.changes > 0;
-const get = async (e, c, id) => { const r = await e.DB.prepare('SELECT json FROM docs WHERE coll=? AND id=?').bind(c, id).first(); return r && { ...JSON.parse(r.json), id }; };
-const list = async (e, c) => (await e.DB.prepare('SELECT id,json FROM docs WHERE coll=?').bind(c).all()).results.map((r) => ({ ...JSON.parse(r.json), id: r.id }));
-const merge = async (e, c, id, d) => { const o = await get(e, c, id); if (!o) return false; const n = { ...o, ...d }; delete n.id; await put(e, c, id, n); return true; };
-const tooMany = async (e, k, max, ms) => { const t = now(); await e.DB.prepare('DELETE FROM hits WHERE exp<?').bind(t).run(); const r = await e.DB.prepare('INSERT INTO hits(k,n,exp) VALUES(?,1,?) ON CONFLICT(k) DO UPDATE SET n=n+1 RETURNING n').bind(k, t + ms).first(); return r.n > max; };
-
-/* Tokens: only a fingerprint is stored */
-const token = async (e, kind, who, ms) => { const t = rand(); await e.DB.prepare('INSERT INTO tokens(hash,kind,who,exp) VALUES(?,?,?,?)').bind(await hash(t), kind, who, now() + ms).run(); return t; };
-const owner = async (e, kind, t, use) => { if (!t) return null; const h = await hash(t), q = use ? 'DELETE FROM tokens WHERE hash=? AND kind=? AND exp>? RETURNING who' : 'SELECT who FROM tokens WHERE hash=? AND kind=? AND exp>?'; return (await e.DB.prepare(q).bind(h, kind, now()).first())?.who || null; };
-const who = async (e, r) => owner(e, 'session', cookie(r, 'wm'));
-const isAdmin = (e, w) => !!w && !!e.ADMIN_EMAIL && w === e.ADMIN_EMAIL.toLowerCase();
-
-/* Jobber keys are kept locked with SECRET_KEY */
-const key = async (e) => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode(e.SECRET_KEY)), 'AES-GCM', false, ['encrypt', 'decrypt']);
-const lock = async (e, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(e), enc.encode(JSON.stringify(o)))); };
-const unlock = async (e, s) => { const [iv, d] = s.split('.').map(un64); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await key(e), d))); };
-
-async function mail(e, to, subject, text) {
-  if (!e.EMAIL_KEY || !e.EMAIL_FROM) { if (e.DEV === '1') console.log('EMAIL to ' + to + '\n' + subject + '\n' + text); return false; }
-  const r = await fetch((e.EMAIL_API || 'https://api.resend.com') + '/emails', { method: 'POST', headers: { authorization: 'Bearer ' + e.EMAIL_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: 'William & Main <' + e.EMAIL_FROM + '>', to: [to], subject, text, reply_to: e.EMAIL_FROM }) });
-  if (!r.ok) console.log('email failed', r.status); return r.ok;
-}
-const flat = (o, p = '', out = new URLSearchParams()) => { for (const k in o) { const n = p ? `${p}[${k}]` : k, v = o[k]; if (v && typeof v === 'object') flat(v, n, out); else if (v !== undefined) out.append(n, v); } return out; };
-async function stripe(e, path, body, idem) {
-  const r = await fetch((e.STRIPE_API || 'https://api.stripe.com') + '/v1/' + path, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + e.STRIPE_SECRET_KEY, ...(body ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), ...(idem ? { 'idempotency-key': idem } : {}) }, body: body && flat(body).toString() });
-  const d = await r.json(); if (!r.ok) { console.log('stripe', r.status, d.error?.code || d.error?.type); throw Error('stripe'); } return d;
-}
+/* What can be sold right now. Real cards need approved terms; anything that depends on call answering waits until the owner has tested it. */
+const liveKey = (e) => !/^(sk|rk)_test/.test(e.STRIPE_SECRET_KEY || 'sk_test');
+const canPay = (e, s) => !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) && (!liveKey(e) || !!s.termsOk), callsOk = (e, s) => !!s.callsOk || !liveKey(e);
+const NOTYET = "Online payment isn't open yet. Email us and we'll get you started.";
 
 /* Sign-up and payment */
 const credit = async (e, m) => (await list(e, 'checkups')).find((c) => c.mail === m && c.paid && !c.used && now() < Date.parse(c.sent || iso()) + (CREDIT_DAYS + 1) * DAY);
 async function checkupPay(e, r, url, b) {
-  if (!e.STRIPE_SECRET_KEY || !e.STRIPE_PUBLISHABLE_KEY) return fail("Online payment isn't open yet. Email us and we'll get you started.", 503);
+  if (!canPay(e, (await get(e, 'settings', 'main')) || {})) return fail(NOTYET, 503);
   const f = {}; for (const k of ['biz', 'owner', 'phone', 'place', 'trade', 'url', 'runs', 'dom', 'gbp']) f[k] = clean(b[k]); f.pays = clean(b.pays, 1500); f.worry = clean(b.worry, 1500); f.mail = clean(b.mail).toLowerCase();
   if (!f.biz || !f.owner || !f.place) return fail('Add your name, business name, and town and state.'); if (!isMail(f.mail)) return fail('Check your email address.');
   if (await tooMany(e, 'pay:' + (r.headers.get('cf-connecting-ip') || 'x'), 20, 36e5)) return fail('Too many tries. Please wait an hour, or email us.', 429);
@@ -67,13 +31,14 @@ async function checkupPaid(e, s, origin) {
   await mail(e, e.ADMIN_EMAIL, `New checkup: ${f.biz}, ${f.place}`, `${f.owner} paid ${usd(CHECKUP)} for a marketing checkup. The report is due in five business days.\n\nWebsite: ${f.url || 'None given'}\nEmail: ${f.mail}\n\nOpen the portal: ${origin}/admin`);
 }
 async function checkout(e, r, url, b) {
-  if (!e.STRIPE_SECRET_KEY || !e.STRIPE_PUBLISHABLE_KEY) return fail("Online payment isn't open yet. Email us and we'll get you started.", 503);
+  const set = (await get(e, 'settings', 'main')) || {}; if (!canPay(e, set)) return fail(NOTYET, 503);
+  if (!callsOk(e, set) && (b.svc || []).some((x) => x === 'calls' || x === 'follow')) return fail('Call answering and follow-ups open soon. Choose Get Found or Get Booked for now, and add them later.');
   const p = price(b.svc), f = {}; for (const k of ['biz', 'owner', 'place', 'trade', 'phone', 'best', 'url']) f[k] = clean(b[k]); f.mail = clean(b.mail).toLowerCase();
   if (!p) return fail('Choose at least one service.'); const add = b.tap === true && !p.tap ? TAP : 0; if (!f.biz || !f.owner || !f.phone) return fail('Add your name, business name and phone number.'); if (!isMail(f.mail)) return fail('Check your email address.'); if (b.agree !== true) return fail('Please agree to the monthly price first.');
   if (await tooMany(e, 'pay:' + (r.headers.get('cf-connecting-ip') || 'x'), 20, 36e5)) return fail('Too many tries. Please wait an hour, or email us.', 429);
   const id = slug(f.biz) + '-' + rand().slice(0, 8).toLowerCase().replace(/[^a-z0-9]/g, 'x'), back = await token(e, 'intake', id, 60 * DAY), item = (name, amt, rec) => ({ quantity: 1, price_data: { currency: 'usd', unit_amount: amt * 100, product_data: { name }, ...(rec ? { recurring: { interval: 'month' } } : {}) } });
   const had = await credit(e, f.mail), off = had ? Math.min(CHECKUP, p.fee) : 0, due = p.fee - off;
-  await put(e, 'signups', id, { ...f, svc: p.svc, buy: p.name, mo: p.mo, fee: due, off, had: off ? had.id : '', tap: p.tap || !!add, tapFee: add, at: iso(), agreed: new Date().toISOString() });
+  await put(e, 'signups', id, { ...f, svc: p.svc, buy: p.name, mo: p.mo, fee: due, off, had: off ? had.id : '', tap: p.tap || !!add, tapFee: add, at: iso(), agreed: new Date().toISOString(), terms: LEGAL_VERSION });
   const s = await stripe(e, 'checkout/sessions', { ui_mode: 'embedded_page', mode: 'subscription', customer_email: f.mail, client_reference_id: id, line_items: { 0: item('William & Main: ' + p.name, p.mo, 1), ...(due ? { 1: item(off ? 'One-time setup, less your ' + usd(off) + ' checkup' : 'One-time setup', due) } : {}), ...(add ? { 2: item('Tap-to-review set', add) } : {}) }, subscription_data: { trial_period_days: 30, metadata: { signup: id } }, metadata: { signup: id }, return_url: url.origin + '/welcome?session_id={CHECKOUT_SESSION_ID}' }, id);
   return json({ clientSecret: s.client_secret, publishableKey: e.STRIPE_PUBLISHABLE_KEY, off }, 200, { 'set-cookie': setC('wm_i', back, 60 * 86400, url) });
 }
@@ -84,7 +49,7 @@ async function paid(e, s, origin) {
   const one = u.fee + (u.tapFee || 0); if (one) await once(e, 'payments', id + '-setup', { client: id, amount: one, kind: 'once', at: iso() });
   if (!await once(e, 'clients', id, c)) return; if (u.had) await merge(e, 'checkups', u.had, { used: true });
   const link = origin + '/welcome?t=' + await token(e, 'intake', id, 60 * DAY);
-  await mail(e, u.mail, 'Welcome to William & Main', `Hello ${u.owner.split(' ')[0]},\n\nThank you for signing up. ${one ? `Your payment of ${usd(one)} went through${u.tapFee ? ', including your tap-to-review set' : ''}. ` : ''} Your monthly price of ${usd(u.mo)} starts in 30 days.\n\nThe next step is a few short questions about ${u.biz}. Your answers save as you go, and you can skip anything you don't know:\n${link}\n\nWilliam & Main`);
+  await mail(e, u.mail, 'Welcome to William & Main', `Hello ${u.owner.split(' ')[0]},\n\nThank you for signing up. ${one ? `Your payment of ${usd(one)} went through${u.tapFee ? ', including your tap-to-review set' : ''}. ` : ''} Your monthly price of ${usd(u.mo)} starts in 30 days.\n\nThe next step is a few short questions about ${u.biz}. Your answers save as you go, and you can skip anything you don't know:\n${link}\n\nWilliam & Main`, email({ origin, photo: 'h-dawn.webp', title: `You're in, ${u.owner.split(' ')[0]}.`, lines: [`Thank you for signing up. We've started on ${u.biz}.`, "We need one thing from you: a few questions about your prices, hours and customers. It saves as you go, so do it in pieces if that's easier."], button: ['Answer the questions', link], rows: [['You chose', u.buy], ...(one ? [['Paid today', usd(one)]] : []), ['First monthly bill', new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(Date.parse(iso()) + 30 * DAY) + ', ' + usd(u.mo)], ['Contract', 'None']], after: ["Nothing goes live until you've looked it over."], address: ((await get(e, 'settings', 'main')) || {}).address }));
   await mail(e, e.ADMIN_EMAIL, `New sign-up: ${u.biz}, ${u.place}`, `${u.owner} from ${u.place} signed up for ${u.buy}.\n\n${usd(u.fee)} setup${u.off ? ' (after a ' + usd(u.off) + ' checkup credit)' : ''}${u.tapFee ? ' and a $' + u.tapFee + ' tap-to-review set' : ''}, then ${usd(u.mo)} a month.\nPhone: ${u.phone}\nEmail: ${u.mail}\nBest time: ${u.best || 'Not given'}\nWebsite: ${u.url || 'None given'}\n\nOpen the portal: ${origin}/admin`);
 }
 async function stripeHook(e, r, origin) {
@@ -166,7 +131,8 @@ async function jobberHook(e, r, ctx) {
 /* Everything the private portal can do */
 async function admin(e, r, url, path) {
   if (path === 'all') { const o = {}; await Promise.all(COLLS.map(async (c) => { o[c] = (await list(e, c)).map(({ stripe: _, ...d }) => d); })); return json(o); }
-  if (path === 'status') return json({ email: !!(e.EMAIL_KEY && e.EMAIL_FROM), stripe: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY && e.STRIPE_WEBHOOK_SECRET), jobber: !!(e.JOBBER_CLIENT_ID && e.JOBBER_CLIENT_SECRET && e.JOBBER_VERSION && e.SECRET_KEY), live: !/^sk_test|^rk_test/.test(e.STRIPE_SECRET_KEY || 'sk_test') });
+  if (path === 'status') return json({ email: !!(e.EMAIL_KEY && e.EMAIL_FROM), stripe: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY && e.STRIPE_WEBHOOK_SECRET), jobber: !!(e.JOBBER_CLIENT_ID && e.JOBBER_CLIENT_SECRET && e.JOBBER_VERSION && e.SECRET_KEY), feed: !!e.IMPORT_KEY, domain: e.SITE_DOMAIN || '', live: !/^sk_test|^rk_test/.test(e.STRIPE_SECRET_KEY || 'sk_test') });
+  if (/^(photo|site\/\w+|month\/\w+)$/.test(path) && r.method === 'POST') return adminSite(e, r, url, path);
   if (path === 'doc' && r.method === 'POST') { const b = await r.json(), [c, id] = String(b.path || '').split('/'); if (!COLLS.includes(c) || !/^[\w-]{1,140}$/.test(id || '')) return fail('Not allowed'); if (JSON.stringify(b.data || {}).length > 2e5) return fail('Too long', 413);
     if (b.op === 'del') { await e.DB.prepare('DELETE FROM docs WHERE coll=? AND id=?').bind(c, id).run(); return json({ ok: true }); } const d = { ...b.data }; delete d.id; const cur = await get(e, c, id); if (c === 'clients' && cur?.stripe) d.stripe = cur.stripe;
     if (b.op === 'up') return await merge(e, c, id, d) ? json({ ok: true }) : fail('Not found', 404); await put(e, c, id, d); return json({ ok: true }); }
@@ -206,6 +172,8 @@ const googleLink = (s) => { try { const u = new URL(s); return u.protocol === 'h
 const HEAD = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'SAMEORIGIN' };
 async function route(r, e, ctx) {
   const url = new URL(r.url), p = url.pathname, post = r.method === 'POST', page = async (f, extra = {}) => { const a = await e.ASSETS.fetch(new Request(url.origin + f)), h = new Headers(a.headers); h.set('cache-control', 'private, no-store'); for (const k in extra) h.set(k, extra[k]); return new Response(a.body, { status: a.status, headers: h }); };
+  if (e.SITE_DOMAIN && url.hostname.replace(/^www\./, '') !== e.SITE_DOMAIN && !/^(localhost|127\.0\.0\.1)$|\.workers\.dev$/.test(url.hostname) || e.DEV === '1' && r.headers.get('x-test-host')) { const u = new URL(url); if (e.DEV === '1' && r.headers.get('x-test-host')) u.hostname = r.headers.get('x-test-host'); const a = await clientHost(e, r, u); return a || say('This website is not here yet', 'Please check the address.', '/'); }
+  if (e.SITE_DOMAIN && url.hostname === 'www.' + e.SITE_DOMAIN && !post) return Response.redirect('https://' + e.SITE_DOMAIN + p + url.search, 301);
   if (p === '/hooks/stripe' && post) return stripeHook(e, r, url.origin);
   if (p === '/hooks/jobber' && post) return jobberHook(e, r, ctx);
   if (p === '/api/import' && post) return bring(e, r);
@@ -223,15 +191,21 @@ async function route(r, e, ctx) {
   if (p === '/api/intake') return intake(e, r, post ? await r.json() : null);
   if (p === '/api/book' && post) return book(e, r, await r.json());
   if (p === '/api/slots') return json({ taken: (await e.DB.prepare("SELECT id FROM docs WHERE coll='bookings'").all()).results.map((x) => +x.id) });
+  if (p.startsWith('/f/')) return photo(e, p.slice(3));
+  if (p === '/terms' || p === '/privacy') return new Response(legal(p.slice(1), (await get(e, 'settings', 'main')) || {}), { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'public, max-age=300' } });
+  if (p === '/api/open') { const s = (await get(e, 'settings', 'main')) || {}; return json({ pay: canPay(e, s), calls: callsOk(e, s), mail: s.from || '', card: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) }); }
+  if (p === '/api/site-test' && post) return json({ say: 'This is your preview, so nothing was sent. On the live site, it lands in your dashboard and your email.' });
   if (p.startsWith('/preview/')) { const l = await get(e, 'leads', p.slice(9)); return l && !['skipped', 'no'].includes(l.status) ? new Response(site(l), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'public, max-age=300' } }) : say('This preview is no longer here', 'Email us if you would like to see it again.', '/'); }
   /* Review stands and cards carry these links, so where one goes can change without reprinting it. */
   if (p.startsWith('/r/')) { const n = p.slice(3).toLowerCase(), c = /^[a-z0-9]{1,12}$/.test(n) && (await list(e, 'clients')).find((x) => (x.tag || '').toLowerCase().split(/[\s,]+/).includes(n)), to = c && googleLink(c.review); return to ? new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } }) : say("This one isn't set up yet", 'Please ask the business for their review link.', '/'); }
   const w = await who(e, r);
+  if (p.startsWith('/site/')) return await clientPreview(e, url, w) || Response.redirect(url.origin + '/login', 302);
   if (p.startsWith('/jobber/')) return jobberPages(e, r, url, w);
   if (p.startsWith('/api/admin/')) return isAdmin(e, w) ? admin(e, r, url, p.slice(11)) : fail('Sign in first', 401);
   if (p === '/admin' || p === '/admin.html') return isAdmin(e, w) ? page('/admin') : Response.redirect(url.origin + '/login', 302);
-  if (p === '/api/me') { const c = w && (await list(e, 'clients')).find((x) => x.mail === w); if (!c) return fail('Sign in first', 401); const s = await get(e, 'intake', c.id), h = c.stripe ? { 'set-cookie': setC('wm_i', await token(e, 'intake', c.id, DAY), 86400, url) } : {};
-    return json({ biz: c.biz, live: c.status === 'live', asked: !c.stripe || !!s?.done, jobber: c.access?.find((x) => x.k === 'Jobber')?.v, svc: c.svc.map((x) => SV[x][0]), buy: c.buy, mo: c.mo, fee: c.fee, first: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(Date.parse(c.on) + 30 * DAY) }, 200, h); }
+  if (p === '/studio' || p === '/studio.html') return isAdmin(e, w) ? page('/studio') : Response.redirect(url.origin + '/login', 302);
+  if (p === '/api/me') { const x = await me(e, w); if (!x) return fail('Sign in first', 401); return json(x.d, 200, x.c.stripe ? { 'set-cookie': setC('wm_i', await token(e, 'intake', x.c.id, DAY), 86400, url) } : {}); }
+  if (/^\/api\/my\/(request|approve|billing)$/.test(p) && post) return clientDo(e, r, url, w, p.slice(8));
   if (p === '/api/ask' && post) { const c = w && (await list(e, 'clients')).find((x) => x.mail === w), t = clean((await r.json()).text, 1000); if (!c) return fail('Sign in first', 401); if (!t) return fail('Tell us what to change.'); if (await tooMany(e, 'ask:' + c.id, 20, DAY)) return fail('That is a lot for one day. Please email us.', 429); await put(e, 'people', 'ask-' + now(), { name: c.biz, how: c.phone || c.mail, why: 'Asked for a change: ' + t, at: iso(), done: false }); await mail(e, e.ADMIN_EMAIL, c.biz + ' asked for a change', t); return json({ ok: true }); }
   if (p === '/dashboard' || p === '/dashboard.html') return isAdmin(e, w) ? Response.redirect(url.origin + '/admin', 302) : w ? page('/dashboard') : Response.redirect(url.origin + '/login', 302);
   if (p.startsWith('/api/')) return fail('Not found', 404);

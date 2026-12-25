@@ -3,7 +3,7 @@
   "name": "william-and-main",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/hooks/*", "/jobber/*", "/preview/*", "/r/*", "/report/*", "/in", "/admin", "/admin.html", "/dashboard", "/dashboard.html"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/*", "!/img/*", "!/fonts/*", "!/hanken.woff2", "!/rt.js", "!/icon.svg"] },
   "d1_databases": [{ "binding": "DB", "database_name": "william-and-main", "database_id": "PASTE_DATABASE_ID", "migrations_dir": "migrations" }],
   "observability": { "enabled": true }
 }

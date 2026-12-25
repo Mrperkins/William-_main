@@ -6,15 +6,21 @@ The design is approved. Pictures of it are in `docs/screens/`. Don't restyle any
 
 ## How it runs
 
-One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `public/`. No framework and no build step. Hosting is Cloudflare only.
+One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `public/`. No framework. Hosting is Cloudflare only.
 
 - `npm install`, copy `.dev.vars.example` to `.dev.vars`, then `npm run dev`.
+- `npm run build` after changing prices, `src/preview.js`, `src/report.js`, `src/launch.js` or any page. It copies the shared parts into the pages and remakes `preview/`. `npm run check` fails if they are out of step, and the deploy runs it.
+- Going online is one button: `.github/workflows/deploy.yml` runs `tools/deploy.mjs`. Only the owner presses it.
 - `SETUP.md` is the owner's step-by-step guide to going live. Keep it true when something changes.
 
 | Path | What it is |
 |---|---|
 | `src/worker.js` | Every route: sign-up, Stripe, sign-in links, questions, portal, Jobber, bookings, previews, reports |
 | `src/prices.js` | Prices, packages, the New Year offer, the checkup price. What Stripe charges |
+| `src/core.js` | Shared helpers: database, email, Stripe, sign-in |
+| `src/clients.js` | Client websites, the client dashboard, requests, photos and monthly reports |
+| `src/launch.js` | The owner's to-do list for opening. Shown in the portal |
+| `src/emails.js`, `src/legal.js` | The designed emails; the terms and privacy pages, marked draft until he approves them |
 | `src/questions.js` | Setup questions, asked only for the services bought |
 | `src/preview.js` | Sample websites: small four or five page sites. `KIND` (22 kinds of business), `FORM` (the form each one needs), `TYPE`, `TOP`. The name and town pick the design, so the same business always gets the same one |
 | `tools/feed.mjs`, `.github/workflows/feed.yml` | Moves daily research into the live portal and the owner's picks back. `POST /api/import` and `GET /api/feed` |
@@ -22,27 +28,29 @@ One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `
 | `tools/preview.mjs`, `preview/` | A copy of every page that works on GitHub Pages without a server. `.github/workflows/preview.yml` publishes it. Run `node tools/preview.mjs` after changing a page, and never edit `preview/` by hand |
 | `src/report.js` | The checkup report and its text version |
 | `public/index.html`, `how.html`, `demo.html`, `book.html` | A `<template>` with `{{values}}`, and a small component class at the bottom that fills it. `public/rt.js` is the runtime |
-| `public/admin.html` | The owner's portal, same pattern. It carries its own copies of the preview and report code |
-| `public/signup.html`, `checkup.html`, `welcome.html`, `dashboard.html`, `login.html` | Plain pages with a short script each |
+| `public/admin.html` | The owner's portal, same pattern. The parts between `/* <shared:NAME> */` markers are copied in by the build; edit them in `src/` |
+| `public/studio.html` | Where the owner builds a client's website, gets it approved, puts it live and sends reports |
+| `public/dashboard.html` | The real client dashboard. Real numbers only |
+| `tools/store-claude.js`, `build/portal.html` | The copy of the portal that runs inside Claude until the site is online. `build/` isn't committed |
+| `public/signup.html`, `checkup.html`, `welcome.html`, `login.html` | Plain pages with a short script each |
 | `public/sample-month.html`, `sample-email.html` | Designs only. Nothing sends them yet |
 | `tests/` | End-to-end test and a stand-in for Stripe, email and Jobber |
 
-These files were generated once from design sources. From here on, this repository is the source. Edit the files directly.
+This repository is the source. Edit the files directly.
 
 ## What works, and how well it's been tested
 
-Tested end to end with stand-ins only, never with real accounts: sign-up, payment, the welcome email, setup questions, sign-in links, the portal, bookings around his open days, the checkup and its credit, sample website links, the research feed, and connecting Jobber.
+Tested end to end with stand-ins only, never with real accounts: sign-up, payment, the welcome email, setup questions, sign-in links, the portal, bookings around his open days, the checkup and its credit, sample website links, the research feed, connecting Jobber, a client website from answers to live, requests from it, the client dashboard, approvals and the monthly report. The deploy button has only run against stand-ins too.
 
 ## What's left, in order
 
-1. Put price data in one place. Prices now live in `src/prices.js`, `public/index.html`, `public/how.html`, `public/signup.html` and `public/admin.html`. Serve them from `src/prices.js`. Do the same for the copies of `preview.js` and `report.js` inside `admin.html`.
-2. Terms of service and privacy pages. The owner has a draft. Ask him for the approved text, and link both pages in the footer and beside the sign-up checkbox.
-3. Real accounts, in test mode first: Stripe, email sending, then Jobber. He enters every key himself.
-4. The real client dashboard. `public/demo.html` is the approved design. `public/dashboard.html` is what clients see now: setup status, change requests and billing. Bring in live numbers from Jobber, one tab at a time. Never show sample numbers to a real client.
-5. Website bookings into Jobber.
-6. The welcome email and the monthly report, using the two sample designs.
-7. Work the sample-site engine into real client websites: real photos, real calendar, forms that send, and each client's own web address.
-8. Fix alt text, page titles and link previews, and run a phone speed test on the home page.
+1. The owner's to-do list in the portal (`src/launch.js`): accounts, keys, paperwork and his own test run. He enters every key himself. Help him when the deploy button reports a problem.
+2. Once the repository is private, bring in the businesses already researched.
+3. Live numbers from Jobber on the client dashboard, one at a time, on his trial account. `public/demo.html` is the approved design. Never show sample numbers to a real client.
+4. Website bookings into Jobber.
+5. Alt text, page titles, link previews, and a phone speed test on the home page.
+
+Two locks to keep: with live Stripe keys, payment is refused until he approves the terms, and call answering and follow-ups are refused until he ticks that he has tested them. `sh tests/live.sh` checks both.
 
 Call answering, spam screening and quote and invoice follow-ups are run through Jobber (its Receptionist add-on and Connect plan), not by this code. Don't sell them on the site until he has tested them on a real account.
 
@@ -50,7 +58,7 @@ Call answering, spam screening and quote and invoice follow-ups are run through 
 
 The promise on the site is "Keep the tools you already use". The owner wants William & Main to be the one company a client deals with, not one more tool. Build in this order, and only sell what has been tested on a real account.
 
-1. **Put their booking page on the site.** This needs no approval. Store the link or code from the `blink` setup question on the client, then show it on their Book page in place of our form. Checked on December 25, 2026: Housecall Pro (page link), Square Appointments (widget, button or link), Vagaro (widget), Booksy (widget), OpenTable (widget), Resy (widget; needs their venue number and key), Toast Tables (link), ServiceTitan (scheduler code; Scheduling Pro is a paid add-on, and the web address has to be approved there).
+1. **Put their booking page on the site.** This needs no approval. Built for links: the `blink` answer sends people to the client's own booking page. Still to do: showing widgets inside our page. Checked on December 25, 2026: Housecall Pro (page link), Square Appointments (widget, button or link), Vagaro (widget), Booksy (widget), OpenTable (widget), Resy (widget; needs their venue number and key), Toast Tables (link), ServiceTitan (scheduler code; Scheduling Pro is a paid add-on, and the web address has to be approved there).
 2. **Live numbers on the dashboard.** Jobber first, then Square, then Housecall Pro. Square's booking interface needs the client's paid Appointments plan to create bookings for them. Housecall Pro's needs their MAX plan. Vagaro turns access on inside the client's own account. ServiceTitan and Booksy give access through partner programs, so leave them until a client needs one.
 3. Give every tool the same small shape (connect, read bookings, add a booking, disconnect), so a new one doesn't change the dashboard.
 
@@ -72,6 +80,6 @@ The promise on the site is "Keep the tools you already use". The owner wants Wil
 
 ## Testing
 
-Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `85 ok` and `BAD []`. Clear the local database between runs:
+Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `128 ok` and `BAD []`. Clear the local database between runs:
 
 `npx wrangler d1 execute william-and-main --local --command "DELETE FROM docs; DELETE FROM tokens; DELETE FROM hits"`
