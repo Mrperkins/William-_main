@@ -117,7 +117,7 @@ async function intake(e, r, b) {
   return json({ ok: true });
 }
 
-/* Booking a call. The same shift pattern as the calendar on the page. */
+/* Booking a call. The same open days as the calendar on the page. */
 const off = (u, z) => { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(u).forEach((x) => { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - u; };
 export const openSlot = (u, drive) => { const z = 'America/Chicago', d = new Date(u + off(u, z)), day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); return u % 6e4 === 0 && u > now() + 12 * 36e5 && u < now() + 400 * DAY && d.getUTCMinutes() === 0 && [10, 11, 13, 14, 16, 17].includes(d.getUTCHours()) && ((Math.round((day - Date.parse(drive)) / DAY) % 16) + 16) % 16 >= 6; };
 async function book(e, r, b) {

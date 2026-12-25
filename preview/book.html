@@ -50,7 +50,7 @@ const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const tz = S.tz || (Z.some((z) => z[0] === mine) ? mine : ZONE);
 const now = new Date(), day0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
 const [hy, hm, hd] = START.split('-').map(Number), start = Date.UTC(hy, hm - 1, hd) - 864e5;
-const away = (t) => EXTRA.includes(new Date(t).toISOString().slice(0, 10)) || (((Math.round((t - start) / 864e5)) % CYCLE) + CYCLE) % CYCLE < 6;
+const shut = (t) => EXTRA.includes(new Date(t).toISOString().slice(0, 10)) || (((Math.round((t - start) / 864e5)) % CYCLE) + CYCLE) % CYCLE < 6;
 const off = (u, z) => { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(u).forEach((x) => { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - u; };
 const at = (t, h) => { const g = t + h * 36e5; return g - off(g, ZONE); };
 const say = (u, o) => new Intl.DateTimeFormat('en-US', { timeZone: tz, ...o }).format(u);
@@ -58,7 +58,7 @@ const first = new Date(Date.UTC(now.getFullYear(), now.getMonth() + S.m, 1)), y 
 const cells = [];
 for (let i = 0; i < first.getUTCDay(); i++) cells.push({ n: '', label: 'empty', dead: true, pick: () => {}, bg: 'transparent', fg: 'transparent', line: 'transparent', cur: 'default', deco: 'none' });
 for (let d = 1; d <= new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); d++) {
-const t = Date.UTC(y, mo, d), no = t <= day0 || away(t), sel = S.day === t;
+const t = Date.UTC(y, mo, d), no = t <= day0 || shut(t), sel = S.day === t;
 cells.push({ n: d, dead: no, label: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(t) + (no ? ', not available' : ', open'), pick: () => set({ day: t, slot: null }), bg: sel ? '#ffffff' : no ? 'transparent' : 'rgba(255,255,255,0.12)', fg: sel ? '#05080f' : no ? '#8d98ab' : '#ffffff', line: sel ? '#ffffff' : 'transparent', cur: no ? 'default' : 'pointer', deco: no ? 'line-through' : 'none' });
 }
 const zone = Z.find((z) => z[0] === tz)[1];
