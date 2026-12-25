@@ -80,6 +80,6 @@ The promise on the site is "Keep the tools you already use". The owner wants Wil
 
 ## Testing
 
-Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `128 ok` and `BAD []`. Clear the local database between runs:
+Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `129 ok` and `BAD []`. Clear the local database between runs:
 
 `npx wrangler d1 execute william-and-main --local --command "DELETE FROM docs; DELETE FROM tokens; DELETE FROM hits"`

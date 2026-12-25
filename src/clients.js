@@ -2,8 +2,15 @@
 import { site } from './preview.js';
 import { SV } from './prices.js';
 import { email } from './emails.js';
-import { DAY, clean, fail, get, isAdmin, isMail, iso, json, list, mail, merge, now, once, put, rand, token, tooMany, usd, un64, b64, stripe } from './core.js';
+import { DAY, clean, fail, get, isAdmin, isMail, iso, json, list, mail, merge, now, once, put, rand, token, tooMany, usd, un64, b64, stripe, hash } from './core.js';
 
+/* Stripe's billing page: change a card and see invoices. Cancelling stays a message to us, so nobody loses a site by a stray tap.
+   Made once for each Stripe key, so test and live each get their own. */
+const billingPage = async (e, url) => {
+  const id = 'billing-' + (await hash(e.STRIPE_SECRET_KEY)).slice(0, 16), had = await get(e, 'bits', id); if (had?.conf) return had.conf;
+  const x = await stripe(e, 'billing_portal/configurations', { business_profile: { privacy_policy_url: url.origin + '/privacy', terms_of_service_url: url.origin + '/terms' }, features: { payment_method_update: { enabled: true }, invoice_history: { enabled: true }, customer_update: { enabled: true, allowed_updates: ['email', 'address', 'phone'] }, subscription_cancel: { enabled: false } } });
+  await put(e, 'bits', id, { conf: x.id }); return x.id;
+};
 const PAGES = ['services', 'gallery', 'book', 'visit'];
 const ZONES = { Eastern: 'America/New_York', Central: 'America/Chicago', Mountain: 'America/Denver', Arizona: 'America/Phoenix', Pacific: 'America/Los_Angeles', Alaska: 'America/Anchorage', Hawaii: 'Pacific/Honolulu' };
 const parts = (z, t = now()) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: z || 'America/Chicago', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(t).map((x) => [x.type, +x.value]));
@@ -101,6 +108,6 @@ export async function clientDo(e, r, url, w, path) {
   const c = await mine(e, w); if (!c) return fail('Sign in first', 401); const b = await r.json();
   if (path === 'request') { const q = await get(e, 'requests', clean(b.id, 160)); if (!q || q.client !== c.id || !['new', 'called', 'won', 'no'].includes(b.status)) return fail('Not found', 404); await merge(e, 'requests', q.id, { status: b.status, value: b.status === 'won' ? Math.min(1e6, Math.max(0, Math.round(+b.value || 0))) : 0 }); if (b.status === 'no' && q.day) await e.DB.prepare("DELETE FROM docs WHERE coll='slots' AND id=?").bind(c.id + '/' + q.day + ' ' + q.time).run(); return json({ ok: true }); }
   if (path === 'approve') { const s = await get(e, 'sites', c.id); if (!s || !s.asked) return fail('Your website is not ready yet.'); await merge(e, 'sites', c.id, { approved: iso() }); await put(e, 'people', 'site-' + c.id, { name: c.biz, how: c.phone || c.mail, why: 'Approved their website. Put it live from their profile.', at: iso(), done: false }); await mail(e, e.ADMIN_EMAIL, c.biz + ' approved their website', 'Put it live from their profile:\n' + url.origin + '/admin'); return json({ ok: true }); }
-  if (path === 'billing') { if (!c.stripe?.customer) return fail('Email us and we will help with your bill.'); const x = await stripe(e, 'billing_portal/sessions', { customer: c.stripe.customer, return_url: url.origin + '/dashboard#account' }); return json({ url: x.url }); }
+  if (path === 'billing') { if (!c.stripe?.customer) return fail('Email us and we will help with your bill.'); const x = await stripe(e, 'billing_portal/sessions', { customer: c.stripe.customer, return_url: url.origin + '/dashboard#account', configuration: await billingPage(e, url) }); return json({ url: x.url }); }
   return fail('Not found', 404);
 }

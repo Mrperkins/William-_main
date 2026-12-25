@@ -32,7 +32,7 @@ Open **Actions, Put the site online, Run workflow**. It takes two or three minut
 
 - In test mode, sign up on your own site with the card 4242 4242 4242 4242.
 - Turn on Apple Pay, Google Pay and Link under Settings, Payment methods.
-- Save the customer portal settings twice, once in test mode and once in live mode. Clients use it to change their card.
+- The page where clients change their card and see invoices sets itself up the first time someone opens it.
 - If a client's setup is running late, open their subscription and move the trial end date before day 30.
 
 ## 5. Jobber
