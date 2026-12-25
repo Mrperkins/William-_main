@@ -1,0 +1,31 @@
+# Puts each morning's research into the live portal, and brings the owner's picks back for the next run.
+name: Daily research feed
+on:
+  push:
+    branches: [main]
+    paths: ['feed/inbox/**']
+  schedule:
+    - cron: '25 6 * * *'
+    - cron: '35 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: feed
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      IMPORT_KEY: ${{ secrets.IMPORT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/feed.mjs send
+      - run: node tools/feed.mjs fetch
+      - run: |
+          [ -f feed/state.json ] || exit 0
+          git config user.name "William and Main feed"
+          git config user.email "actions@users.noreply.github.com"
+          git add feed/state.json
+          git diff --cached --quiet || (git commit -qm "Update picks from the portal" && git pull -q --rebase && git push -q)

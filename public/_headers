@@ -1,0 +1,3 @@
+# Lets the portal show sample websites in their own typefaces.
+/fonts/*
+  Access-Control-Allow-Origin: *

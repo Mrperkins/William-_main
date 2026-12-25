@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book a call. William &amp; Main</title><meta name="description" content="Choose a time to talk."><link rel="icon" href="/icon.svg"><style>@font-face{font-family:"Hanken Grotesk";font-weight:100 900;font-display:swap;src:url(/hanken.woff2) format("woff2")}body{margin:0;background:#05080f}#app{min-height:100vh}
+/*data-scale*/input:not([type=checkbox]),select,textarea{font-size:16px!important}
+
+body{margin:0}
+.grain{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+a{color:#1551cf}a:hover{color:#0b2f7d}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.05)}}
+.drift{transform-origin:52% 50%;animation:drift 26s ease-in-out infinite alternate}
+@keyframes note{from{opacity:0;transform:translateX(90px)}}
+@keyframes ok{from{opacity:0}}
+@keyframes wait{from,to{opacity:0}}
+@media (max-width:700px){.film{min-height:608px!important;justify-content:space-between!important;padding:75px 16px 26px!important}.big{font-size:min(8.568vw,38px)!important;line-height:1.08!important}.p1{object-position:57% 50%!important}.p2{object-position:77% 50%!important}.p3{object-position:52% 50%!important;top:-10%!important;height:110%!important}.p4{object-position:80% 50%!important;top:-5%!important;height:105%!important}.veil{background:linear-gradient(to bottom,rgba(5,8,15,.55) 0%,rgba(5,8,15,.15) 30%,rgba(5,8,15,0) 42%),linear-gradient(to top,rgba(5,8,15,.92) 0%,rgba(5,8,15,.6) 22%,rgba(5,8,15,0) 42%)!important}}
+@media (prefers-reduced-motion:reduce){.drift{animation:none}}
+</style></head><body><template id="t">
+<div style="font-family: 'Hanken Grotesk', Arial, sans-serif; font-size: 17px; line-height: 1.45; position: relative; overflow-x: hidden; color: #ffffff; background: #05080f; min-height: 730px">
+<header style="padding: 0 clamp(16px, 3.8vw, 52px); min-height: 64px; display: flex; align-items: center"><a href="/" style="display: flex; align-items: center; gap: 9px; color: #ffffff; text-decoration: none; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; min-height: 44px"><svg width="26" height="26" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: block; flex-shrink: 0"><g stroke="#ffffff" stroke-width="3.4"><path d="M32 9V49.600A9.500 9.500 0 0 0 46.010 57.792A29.500 29.500 0 1 0 27.39 61.14"></path><path d="M32 31.500H17.500L10.500 37.750L17.500 44H32"></path><path d="M32 14.500H46.500L53.500 20.750L46.500 27H32Z" fill="#ffffff"></path></g></svg><span style="font-size: 12.500px; font-weight: 500; letter-spacing: 0.17em; line-height: 1; white-space: nowrap">WILLIAM &amp; MAIN</span></a></header>
+<sc-if value="{{picking}}" hint-placeholder-val="{{true}}">
+<main style="padding: clamp(14px, 2.28vw, 32px) clamp(16px, 3.8vw, 52px) clamp(35px, 4.56vw, 63px); display: flex; flex-wrap: wrap; gap: clamp(23px, 3.8vw, 52px); align-items: flex-start">
+<div style="flex: 1 1 256px; min-width: 0"><h1 style="margin: 0; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.03; font-weight: 300; letter-spacing: -0.035em; text-wrap: balance; ">Pick a time for a call</h1>
+<p style="margin: 16px 0 0; color: #c3cbd9; max-width: 26em">Choose a day and we'll phone you. Email is usually faster, so if it can't wait, <a href="/" style="color: #ffffff; text-underline-offset: 5px">email us</a>.</p>
+<label for="tz" style="display: block; margin: 22px 0 6px">Your time zone</label>
+<select id="tz" value="{{tz}}" onChange="{{setZone}}" style="width: 100%; max-width: 330px; box-sizing: border-box; min-height: 47px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.45); background: #0d1320; color: #ffffff; font: 400 16px 'Hanken Grotesk', Arial, sans-serif"><sc-for list="{{zones}}" as="z" hint-placeholder-count="7"><option value="{{z.v}}">{{z.t}}</option></sc-for></select></div>
+<div style="flex: 1 1 272px; min-width: 0; box-sizing: border-box; padding: clamp(13px, 1.824vw, 24px); border: 1px solid rgba(255,255,255,0.16); border-radius: 17px; background: #0d1320">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 9px"><h2 style="margin: 0; font-size: 20px; font-weight: 400; letter-spacing: -0.015em" aria-live="polite">{{month}}</h2><div style="display: flex; gap: 7px"><button type="button" aria-label="Earlier month" onClick="{{prev}}" disabled="{{noPrev}}" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.45); background: transparent; color: #ffffff; opacity: {{prevO}}; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button><button type="button" aria-label="Later month" onClick="{{next}}" disabled="{{noNext}}" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.45); background: transparent; color: #ffffff; opacity: {{nextO}}; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button></div></div>
+<div aria-hidden="true" style="margin-top: 14px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 15px; color: #c3cbd9"><sc-for list="{{week}}" as="w" hint-placeholder-count="7"><span>{{w.t}}</span></sc-for></div>
+<div style="margin-top: 6px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px"><sc-for list="{{cells}}" as="c" hint-placeholder-count="35"><button type="button" aria-label="{{c.label}}" disabled="{{c.dead}}" onClick="{{c.pick}}" style="min-height: 44px; padding: 0; border-radius: 9px; border: 1px solid {{c.line}}; background: {{c.bg}}; color: {{c.fg}}; text-decoration: {{c.deco}}; cursor: {{c.cur}}; font: 400 16px 'Hanken Grotesk', Arial, sans-serif">{{c.n}}</button></sc-for></div>
+<div style="margin-top: 19px; padding-top: 17px; border-top: 1px solid rgba(255,255,255,0.16); min-height: 205px">
+<sc-if value="{{noDay}}" hint-placeholder-val="{{true}}"><p style="margin: 0; color: #c3cbd9">Choose an open day to see times.</p></sc-if>
+<sc-if value="{{hasDay}}" hint-placeholder-val="{{false}}"><div><h3 style="margin: 0 0 10px; font-size: 17px; font-weight: 500">{{dayName}}</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(83px, 1fr)); gap: 7px"><sc-for list="{{slots}}" as="s" hint-placeholder-count="6"><button type="button" aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="min-height: 44px; padding: 0 6px; border-radius: 8px; border: 1px solid {{s.line}}; background: {{s.bg}}; color: {{s.fg}}; font: 400 16px 'Hanken Grotesk', Arial, sans-serif; cursor: pointer">{{s.t}}</button></sc-for></div>
+<sc-if value="{{picked}}"><div style="margin-top:26px"><label for="b_name" style="font-size:18px">Your name</label><input id="b_name" name="name" type="text" autocomplete="name" style="width:100%;box-sizing:border-box;min-height:52px;margin:6px 0 14px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:#05080f;color:#fff;font:400 18px Hanken Grotesk,Arial,sans-serif"><label for="b_phone" style="font-size:18px">Phone we should call</label><input id="b_phone" name="phone" type="tel" autocomplete="tel" style="width:100%;box-sizing:border-box;min-height:52px;margin:6px 0 14px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:#05080f;color:#fff;font:400 18px Hanken Grotesk,Arial,sans-serif"><label for="b_mail" style="font-size:18px">Email</label><input id="b_mail" name="mail" type="email" autocomplete="email" style="width:100%;box-sizing:border-box;min-height:52px;margin:6px 0 14px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:#05080f;color:#fff;font:400 18px Hanken Grotesk,Arial,sans-serif"><label for="b_about" style="font-size:18px">What would you like to talk about?</label><input id="b_about" name="about" type="text" autocomplete="off" style="width:100%;box-sizing:border-box;min-height:52px;margin:6px 0 14px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:14px;background:#05080f;color:#fff;font:400 18px Hanken Grotesk,Arial,sans-serif"></div></sc-if><p role="alert" style="margin:10px 0 0;color:#ffc65c">{{err}}</p><button type="button" disabled="{{noSlot}}" onClick="{{confirm}}" style="margin-top: 14px; width: 100%; min-height: 49px; border: 0; border-radius: 8px; background: {{okBg}}; color: {{okFg}}; font: 500 16px 'Hanken Grotesk', Arial, sans-serif; cursor: pointer">Book this time</button></div></sc-if>
+</div></div>
+</main></sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{false}}"><main style="padding: clamp(43px, 6.84vw, 86px) clamp(16px, 3.8vw, 52px)"><h1 style="margin: 0; font-size: clamp(38px, 5.208vw, 72px); line-height: 1.02; font-weight: 300; letter-spacing: -0.035em; text-wrap: balance; ">We'll call you<br>{{when}}<br><span style="color: #ffc65c">at {{time}}</span></h1>
+<p style="margin: 19px 0 23px; color: #c3cbd9; font-size: 18px; max-width: 27em">If something comes up before then, email is the fastest way to reach us.</p>
+<p style="margin:24px 0 0;font-size:19px">Need another time? Reply to the email we just sent you.</p></main></sc-if>
+</div>
+</template><div id="app"></div><script src="/rt.js"></script><script>class Component extends DCLogic {
+state = { m: 0, day: null, slot: null, tz: null, done: false, err: '', taken: [], busy: false };
+componentDidMount() { fetch('/api/slots').then((r) => r.json()).then((d) => this.setState({ taken: d.taken })).catch(() => {}); }
+renderVals() { return (() => {
+/* The booking calendar repeats on a cycle. EXTRA closes single days. */
+const EXTRA = [];
+const START = '2026-12-25', CYCLE = 16, ZONE = 'America/Chicago', HOURS = [10, 11, 13, 14, 16, 17];
+const Z = [['America/New_York', 'Eastern'], ['America/Chicago', 'Central'], ['America/Denver', 'Mountain'], ['America/Phoenix', 'Arizona'], ['America/Los_Angeles', 'Pacific'], ['America/Anchorage', 'Alaska'], ['Pacific/Honolulu', 'Hawaii']];
+const S = this.state, set = (o) => this.setState(o);
+const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const tz = S.tz || (Z.some((z) => z[0] === mine) ? mine : ZONE);
+const now = new Date(), day0 = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+const [hy, hm, hd] = START.split('-').map(Number), start = Date.UTC(hy, hm - 1, hd) - 864e5;
+const away = (t) => EXTRA.includes(new Date(t).toISOString().slice(0, 10)) || (((Math.round((t - start) / 864e5)) % CYCLE) + CYCLE) % CYCLE < 6;
+const off = (u, z) => { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(u).forEach((x) => { p[x.type] = +x.value; }); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - u; };
+const at = (t, h) => { const g = t + h * 36e5; return g - off(g, ZONE); };
+const say = (u, o) => new Intl.DateTimeFormat('en-US', { timeZone: tz, ...o }).format(u);
+const first = new Date(Date.UTC(now.getFullYear(), now.getMonth() + S.m, 1)), y = first.getUTCFullYear(), mo = first.getUTCMonth();
+const cells = [];
+for (let i = 0; i < first.getUTCDay(); i++) cells.push({ n: '', label: 'empty', dead: true, pick: () => {}, bg: 'transparent', fg: 'transparent', line: 'transparent', cur: 'default', deco: 'none' });
+for (let d = 1; d <= new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(); d++) {
+const t = Date.UTC(y, mo, d), no = t <= day0 || away(t), sel = S.day === t;
+cells.push({ n: d, dead: no, label: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(t) + (no ? ', not available' : ', open'), pick: () => set({ day: t, slot: null }), bg: sel ? '#ffffff' : no ? 'transparent' : 'rgba(255,255,255,0.12)', fg: sel ? '#05080f' : no ? '#8d98ab' : '#ffffff', line: sel ? '#ffffff' : 'transparent', cur: no ? 'default' : 'pointer', deco: no ? 'line-through' : 'none' });
+}
+const zone = Z.find((z) => z[0] === tz)[1];
+const slots = S.day === null ? [] : HOURS.filter((h) => !S.taken.includes(at(S.day, h)) && at(S.day, h) > Date.now() + 432e5).map((h) => { const u = at(S.day, h), sel = S.slot === u; return { t: say(u, { hour: 'numeric', minute: '2-digit' }), on: sel, pick: () => set({ slot: u }), bg: sel ? '#ffffff' : 'transparent', fg: sel ? '#05080f' : '#ffffff', line: sel ? '#ffffff' : 'rgba(255,255,255,0.45)' }; });
+return {
+month: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(first), cells, slots, tz,
+zones: Z.map((z) => ({ v: z[0], t: z[1] + ' time' })), setZone: (e) => set({ tz: e.target.value }),
+week: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((t) => ({ t })),
+prev: () => set({ m: Math.max(0, S.m - 1) }), next: () => set({ m: Math.min(12, S.m + 1) }), noPrev: S.m === 0, noNext: S.m === 12, prevO: S.m === 0 ? 0.35 : 1, nextO: S.m === 12 ? 0.35 : 1,
+noDay: S.day === null && !S.done, hasDay: S.day !== null && !S.done, picking: !S.done, done: S.done, noSlot: S.slot === null, okBg: S.slot === null ? 'rgba(255,255,255,0.22)' : '#ffc65c', okFg: S.slot === null ? '#c3cbd9' : '#05080f',
+picked: S.slot !== null, err: S.err, confirm: async () => { if (S.slot === null || S.busy) return; const v = (i) => document.getElementById('b_' + i).value; set({ busy: true, err: '' }); try { const r = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slot: S.slot, tz, name: v('name'), phone: v('phone'), mail: v('mail'), about: v('about') }) }), d = await r.json(); set(r.ok ? { done: true, busy: false } : { err: d.error, busy: false, taken: r.status === 409 ? S.taken.concat(S.slot) : S.taken, slot: r.status === 409 ? null : S.slot }); } catch (e) { set({ err: 'That did not go through. Check your connection and try again.', busy: false }); } }, again: () => set({ done: false, slot: null }),
+dayName: S.day === null ? '' : new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(S.day),
+when: S.slot === null ? '' : say(S.slot, { weekday: 'long', month: 'long', day: 'numeric' }), time: S.slot === null ? '' : say(S.slot, { hour: 'numeric', minute: '2-digit' }) + ' ' + zone
+};
+})(); }
+}
+
+WM.start(Component,null);</script></body></html>

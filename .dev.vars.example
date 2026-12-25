@@ -1,0 +1,16 @@
+# Stand-in values for local testing. Real keys go in Cloudflare secrets, never here.
+DEV=1
+ADMIN_EMAIL=owner@example.com
+SECRET_KEY=local-test-only
+STRIPE_SECRET_KEY=sk_test_local
+STRIPE_PUBLISHABLE_KEY=pk_test_local
+STRIPE_WEBHOOK_SECRET=whsec_local
+STRIPE_API=http://127.0.0.1:9797
+EMAIL_KEY=local
+EMAIL_FROM=hello@example.com
+EMAIL_API=http://127.0.0.1:9797
+JOBBER_CLIENT_ID=jid
+JOBBER_CLIENT_SECRET=jsecret
+JOBBER_VERSION=2025-01-20
+JOBBER_API=http://127.0.0.1:9797
+IMPORT_KEY=imp

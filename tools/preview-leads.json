@@ -1,0 +1,395 @@
+[
+ {
+  "name": "Hatch Street Kitchen",
+  "kind": "Restaurant",
+  "town": "Tulsa, OK",
+  "phone": "(555) 555-0170",
+  "headline": "Dinner worth dressing up for",
+  "intro": "Seasonal plates and a short wine list on Hatch Street.",
+  "services": [
+   "Small plates|Made for sharing.",
+   "Handmade pasta|Rolled every afternoon.",
+   "Wood-fired steaks",
+   "Desserts"
+  ],
+  "facts": [
+   "Open since 2014"
+  ],
+  "about": "Twelve tables, one open kitchen and a menu that changes with the farms.",
+  "address": "18 Hatch Street, Tulsa, OK",
+  "hours": "Wednesday to Sunday 5 pm to 10 pm, closed Monday and Tuesday",
+  "art": {
+   "top": 0
+  }
+ },
+ {
+  "name": "Stillwater Veterinary Clinic",
+  "kind": "Veterinary",
+  "town": "Boise, ID",
+  "phone": "(555) 555-0142",
+  "headline": "Good with nervous dogs",
+  "intro": "Checkups, surgery and dental care for dogs, cats and small animals.",
+  "services": [
+   "Checkups",
+   "Dental care",
+   "Surgery",
+   "Vaccines"
+  ],
+  "facts": [
+   "Since 1988"
+  ],
+  "about": "Stillwater Veterinary Clinic serves Boise and the towns around it. Checkups, surgery and dental care for dogs, cats and small animals.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Alder Electric",
+  "kind": "Electrical",
+  "town": "Dayton, OH",
+  "phone": "(555) 555-0143",
+  "headline": "Lights on tonight",
+  "intro": "Panels, wiring and lighting for homes and small shops.",
+  "services": [
+   "Panel upgrades",
+   "Car chargers",
+   "Lighting",
+   "Rewiring"
+  ],
+  "facts": [
+   "Family run since 1994"
+  ],
+  "about": "Alder Electric serves Dayton and the towns around it. Panels, wiring and lighting for homes and small shops.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Doyle Auto",
+  "kind": "Auto repair",
+  "town": "Greenville, SC",
+  "phone": "(555) 555-0144",
+  "headline": "Fixed right the first time",
+  "intro": "Brakes, tires, engines and honest answers.",
+  "services": [
+   "Brakes",
+   "Tires",
+   "Engines",
+   "Inspections"
+  ],
+  "facts": [
+   "Third generation"
+  ],
+  "about": "Doyle Auto serves Greenville and the towns around it. Brakes, tires, engines and honest answers.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Fern and Fir",
+  "kind": "Landscaping",
+  "town": "Asheville, NC",
+  "phone": "(555) 555-0145",
+  "headline": "Your best yard yet",
+  "intro": "Mowing, planting and stonework across Buncombe County.",
+  "services": [
+   "Weekly mowing",
+   "Planting",
+   "Stone paths",
+   "Spring cleanup"
+  ],
+  "facts": [
+   "Locally owned"
+  ],
+  "about": "Fern and Fir serves Asheville and the towns around it. Mowing, planting and stonework across Buncombe County.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Harbor Family Dental",
+  "kind": "Dentist",
+  "town": "Erie, PA",
+  "phone": "(555) 555-0146",
+  "headline": "Smile more",
+  "intro": "Gentle dentistry for the whole family.",
+  "services": [
+   "Cleanings",
+   "Fillings",
+   "Crowns",
+   "Whitening"
+  ],
+  "facts": [
+   "Same-week visits"
+  ],
+  "about": "Harbor Family Dental serves Erie and the towns around it. Gentle dentistry for the whole family.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Sloan and Sons",
+  "kind": "Funeral home",
+  "town": "Fort Wayne, IN",
+  "phone": "(555) 555-0147",
+  "headline": "With you every step",
+  "intro": "Funerals, cremation and planning ahead, handled by one family.",
+  "services": [
+   "Funerals",
+   "Cremation",
+   "Planning ahead",
+   "Veterans services"
+  ],
+  "facts": [
+   "Family owned since 1921"
+  ],
+  "about": "Sloan and Sons serves Fort Wayne and the towns around it. Funerals, cremation and planning ahead, handled by one family.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Hearthside Home Care",
+  "kind": "Home care",
+  "town": "Macon, GA",
+  "phone": "(555) 555-0148",
+  "headline": "Help at home",
+  "intro": "Daily help so your parents can stay where they are happiest.",
+  "services": [
+   "Daily visits",
+   "Overnight care",
+   "Meals",
+   "Rides"
+  ],
+  "facts": [
+   "Licensed in Georgia"
+  ],
+  "about": "Hearthside Home Care serves Macon and the towns around it. Daily help so your parents can stay where they are happiest.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Bright Side Cleaning",
+  "kind": "Cleaning",
+  "town": "Tulsa, OK",
+  "phone": "(555) 555-0149",
+  "headline": "Come home to clean",
+  "intro": "Homes and small offices, weekly or just once.",
+  "services": [
+   "Weekly cleaning",
+   "Move-out cleaning",
+   "Offices"
+  ],
+  "facts": [
+   "Insured"
+  ],
+  "about": "Bright Side Cleaning serves Tulsa and the towns around it. Homes and small offices, weekly or just once.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Pruitt Law Office",
+  "kind": "Law office",
+  "town": "Duluth, MN",
+  "phone": "(555) 555-0150",
+  "headline": "Plain answers",
+  "intro": "Wills, property and small business law.",
+  "services": [
+   "Wills",
+   "Property",
+   "Small business"
+  ],
+  "facts": [
+   "Since 1979"
+  ],
+  "about": "Pruitt Law Office serves Duluth and the towns around it. Wills, property and small business law.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Third Street Goods",
+  "kind": "Gift shop",
+  "town": "Santa Fe, NM",
+  "phone": "(555) 555-0151",
+  "headline": "Made by hand",
+  "intro": "Pottery, baskets and gifts from local makers.",
+  "services": [
+   "Pottery",
+   "Baskets",
+   "Gift wrap"
+  ],
+  "facts": [
+   "On the plaza"
+  ],
+  "about": "Third Street Goods serves Santa Fe and the towns around it. Pottery, baskets and gifts from local makers.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Tall Timber Roofing",
+  "kind": "Roofing",
+  "town": "Spokane, WA",
+  "phone": "(555) 555-0152",
+  "headline": "We've got you covered",
+  "intro": "New roofs, leak repair and storm checks.",
+  "services": [
+   "New roofs",
+   "Leaks",
+   "Storm checks",
+   "Gutters"
+  ],
+  "facts": [
+   "Free inspection"
+  ],
+  "about": "Tall Timber Roofing serves Spokane and the towns around it. New roofs, leak repair and storm checks.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Halvorsen Plumbing",
+  "kind": "Plumbing",
+  "town": "Muncie, IN",
+  "phone": "(555) 555-0153",
+  "headline": "Leak? On it.",
+  "intro": "Drains, water heaters and leaks.",
+  "services": [
+   "Leaks",
+   "Drains",
+   "Water heaters"
+  ],
+  "facts": [
+   "Since 1994"
+  ],
+  "about": "Halvorsen Plumbing serves Muncie and the towns around it. Drains, water heaters and leaks.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Corner Diner",
+  "kind": "Restaurant",
+  "town": "Reno, NV",
+  "phone": "(555) 555-0154",
+  "headline": "Come hungry",
+  "intro": "Breakfast all day and pie by the slice.",
+  "services": [
+   "Breakfast",
+   "Burgers",
+   "Pie"
+  ],
+  "facts": [
+   "Open since 2003"
+  ],
+  "about": "Corner Diner serves Reno and the towns around it. Breakfast all day and pie by the slice.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Birch Remodeling",
+  "kind": "Remodeling contractor",
+  "town": "Des Moines, IA",
+  "phone": "(555) 555-0155",
+  "headline": "Built to stay",
+  "intro": "Kitchens, decks and additions.",
+  "services": [
+   "Kitchens",
+   "Decks",
+   "Additions"
+  ],
+  "facts": [
+   "Licensed"
+  ],
+  "about": "Birch Remodeling serves Des Moines and the towns around it. Kitchens, decks and additions.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Sal's Barber Shop",
+  "kind": "Barber",
+  "town": "Worthington, OH",
+  "phone": "(555) 555-0156",
+  "headline": "Walk out sharp",
+  "intro": "Cuts, fades and hot towel shaves.",
+  "services": [
+   "Haircuts",
+   "Fades",
+   "Shaves"
+  ],
+  "facts": [
+   "Walk-ins welcome"
+  ],
+  "about": "Sal's Barber Shop serves Worthington and the towns around it. Cuts, fades and hot towel shaves.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Prairie Line Medical Transport",
+  "kind": "Ambulance and medical transport",
+  "town": "Salina, KS",
+  "phone": "(555) 555-0160",
+  "headline": "A steady ride there and back",
+  "intro": "Planned wheelchair and stretcher rides to appointments across central Kansas.",
+  "services": [
+   "Wheelchair rides|Door to door, with a driver who stays until you are inside.",
+   "Stretcher transport|Two crew members on every trip.",
+   "Hospital discharge",
+   "Dialysis trips"
+  ],
+  "facts": [
+   "Two-person crews"
+  ],
+  "about": "A small crew that drives the same people to the same appointments, week after week.",
+  "address": "",
+  "hours": "Every day 5 am to 9 pm"
+ },
+ {
+  "name": "Juniper Flower House",
+  "kind": "Florist",
+  "town": "Bend, OR",
+  "phone": "(555) 555-0161",
+  "headline": "Flowers for the good days and the hard ones",
+  "intro": "Arrangements, wedding flowers and same-week delivery around Bend.",
+  "services": [
+   "Birthday bouquets",
+   "Sympathy flowers",
+   "Wedding flowers",
+   "Plants"
+  ],
+  "facts": [],
+  "about": "A small shop with a big cooler and a long table where everything gets made.",
+  "address": "41 Oak Street, Bend, OR",
+  "hours": "Tuesday to Saturday 9 to 5, closed Sunday and Monday"
+ },
+ {
+  "name": "Frost Line Refrigeration",
+  "kind": "Commercial refrigeration",
+  "town": "Amarillo, TX",
+  "phone": "(555) 555-0162",
+  "headline": "Cold when it has to be",
+  "intro": "Coolers, freezers and ice machines for kitchens and stores.",
+  "services": [
+   "Walk-in coolers",
+   "Ice machines",
+   "Freezers",
+   "Maintenance plans"
+  ],
+  "facts": [
+   "Since 1994"
+  ],
+  "about": "We keep restaurants and grocers cold across the Panhandle.",
+  "address": "",
+  "hours": "Emergency service 24/7"
+ },
+ {
+  "name": "Cedar and Comb",
+  "kind": "Hair salon",
+  "town": "Macon, GA",
+  "phone": "(555) 555-0157",
+  "headline": "Good hair weather",
+  "intro": "Cuts, color and bridal hair.",
+  "services": [
+   "Cuts",
+   "Color",
+   "Bridal"
+  ],
+  "facts": [
+   "Four chairs"
+  ],
+  "about": "Cedar and Comb serves Macon and the towns around it. Cuts, color and bridal hair.",
+  "address": "120 Main Street",
+  "hours": "Monday to Friday, 8 to 5"
+ }
+]
