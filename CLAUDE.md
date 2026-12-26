@@ -22,7 +22,7 @@ One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `
 | `src/launch.js` | The owner's to-do list for opening. Shown in the portal |
 | `src/emails.js`, `src/legal.js` | The designed emails; the terms and privacy pages, marked draft until he approves them |
 | `src/questions.js` | Setup questions, asked only for the services bought |
-| `src/preview.js` | Sample websites: small four or five page sites. `KIND` (22 kinds of business), `FORM` (the form each one needs), `TYPE`, `TOP`. The name and town pick the design, so the same business always gets the same one |
+| `src/preview.js` | Sample websites: small four or five page sites. `KIND` (23 kinds of business), `FORM` (the form each one needs), `TYPE`, `TOP`. The name and town pick the design, so the same business always gets the same one |
 | `tools/feed.mjs`, `.github/workflows/feed.yml` | Moves daily research into the live portal and the owner's picks back. `POST /api/import` and `GET /api/feed` |
 | `feed/inbox/` | One file for each research run. `feed/state.json` is written by the workflow. Don't edit either by hand |
 | `tools/preview.mjs`, `preview/` | A copy of every page that works on GitHub Pages without a server. `.github/workflows/preview.yml` publishes it. Run `node tools/preview.mjs` after changing a page, and never edit `preview/` by hand |
@@ -88,6 +88,6 @@ The promise on the site is "Keep the tools you already use". The owner wants Wil
 
 ## Testing
 
-Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `178 ok` and `BAD []`. Clear the local database between runs:
+Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `179 ok` and `BAD []`. Clear the local database between runs:
 
 `npx wrangler d1 execute william-and-main --local --command "DELETE FROM docs; DELETE FROM tokens; DELETE FROM hits"`

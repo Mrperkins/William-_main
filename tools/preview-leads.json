@@ -391,5 +391,71 @@
   "about": "Cedar and Comb serves Macon and the towns around it. Cuts, color and bridal hair.",
   "address": "120 Main Street",
   "hours": "Monday to Friday, 8 to 5"
+ },
+ {
+  "name": "Dry Creek Restoration",
+  "kind": "Water and fire damage restoration",
+  "town": "Knoxville, TN",
+  "phone": "(555) 555-0191",
+  "headline": "Dry it out. Put it right.",
+  "intro": "Water, fire and mold cleanup for homes and small buildings around Knoxville.",
+  "services": [
+   "Water removal|Pumps, fans and moisture checks.",
+   "Fire and smoke cleanup",
+   "Mold removal",
+   "Storm damage",
+   "Rebuild and repairs"
+  ],
+  "facts": [
+   "Local crew since 2006",
+   "Calls answered day and night"
+  ],
+  "about": "Dry Creek dries the place out first, then puts the walls and floors back. The same crew stays with the job from start to finish.",
+  "address": "",
+  "hours": "24 hours"
+ },
+ {
+  "name": "Northgate Heating and Air",
+  "kind": "Heating and air",
+  "town": "Omaha, NE",
+  "phone": "(555) 555-0192",
+  "headline": "Warm by tonight",
+  "intro": "Furnace and air conditioning repair, tune-ups and new systems across Omaha.",
+  "services": [
+   "Furnace repair",
+   "Air conditioning repair",
+   "Tune-ups|Spring and fall.",
+   "New systems",
+   "Indoor air"
+  ],
+  "facts": [
+   "Since 1997",
+   "Heating and cooling"
+  ],
+  "about": "Northgate is a family shop that fixes what can be fixed and says so when it can't.",
+  "address": "",
+  "hours": "Monday to Friday 7 am to 6 pm, Saturday 8 am to noon, closed Sunday"
+ },
+ {
+  "name": "Ironwood Construction",
+  "kind": "General contractor",
+  "town": "Spokane, WA",
+  "phone": "(555) 555-0193",
+  "headline": "Built square, finished clean",
+  "intro": "Additions, garages and small commercial buildings around Spokane.",
+  "services": [
+   "Additions",
+   "Garages and shops",
+   "Small commercial",
+   "Concrete",
+   "Whole-house remodels"
+  ],
+  "facts": [
+   "Since 2001",
+   "Homes and small commercial"
+  ],
+  "about": "Ironwood runs a few jobs at a time, so the person who priced yours is the person on site.",
+  "address": "",
+  "hours": "Monday to Friday 7 am to 5 pm"
  }
 ]
