@@ -16,7 +16,7 @@ One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `
 | Path | What it is |
 |---|---|
 | `src/worker.js` | Every route: sign-up, Stripe, sign-in links, questions, portal, Jobber, bookings, previews, reports |
-| `src/prices.js` | Prices, packages, the New Year offer, the checkup price. What Stripe charges |
+| `src/prices.js` | Prices, packages, half-price setup for the first five (`FIRST`), contracts of 3, 6 and 12 months (`TERMS`), the checkup price. What Stripe charges. "Five", "half" and the percentages are also written on the pages, in the emails and in the terms, so change those too |
 | `src/core.js` | Shared helpers: database, email, Stripe, sign-in |
 | `src/clients.js` | Client websites, the client dashboard, requests, photos and monthly reports |
 | `src/launch.js` | The owner's to-do list for opening. Shown in the portal |
@@ -26,6 +26,8 @@ One Cloudflare Worker (`src/worker.js`) with a D1 database and static files in `
 | `tools/feed.mjs`, `.github/workflows/feed.yml` | Moves daily research into the live portal and the owner's picks back. `POST /api/import` and `GET /api/feed` |
 | `feed/inbox/` | One file for each research run. `feed/state.json` is written by the workflow. Don't edit either by hand |
 | `tools/preview.mjs`, `preview/` | A copy of every page that works on GitHub Pages without a server. `.github/workflows/preview.yml` publishes it. Run `node tools/preview.mjs` after changing a page, and never edit `preview/` by hand |
+| `src/review.js`, `public/review.html` | The free website review: opens a site in Cloudflare's browser, counts what's on the page, has Claude write the review, emails it, and draws the report. `RULES` is what Claude is told and `SCHEMA` is the form it fills in. Off until `CLAUDE_KEY` is set. `SPEED_KEY` adds Google's speed test |
+| `src/review-sample.js`, `tests/weak-site.html` | The public sample review and the invented website it is about. The build makes `public/sample-review.html` from it |
 | `src/report.js` | The checkup report and its text version |
 | `public/index.html`, `how.html`, `demo.html`, `book.html` | A `<template>` with `{{values}}`, and a small component class at the bottom that fills it. `public/rt.js` is the runtime |
 | `public/admin.html` | The owner's portal, same pattern. The parts between `/* <shared:NAME> */` markers are copied in by the build; edit them in `src/` |
@@ -52,7 +54,11 @@ Tested end to end with stand-ins only, never with real accounts: sign-up, paymen
 
 Two locks to keep: with live Stripe keys, payment is refused until he approves the terms, and call answering and follow-ups are refused until he ticks that he has tested them. `sh tests/live.sh` checks both.
 
-When a plan can't be bought online yet, sign-up and the checkup show a short request form (`POST /api/start`) that lands in the portal and the owner's email. With Stripe's test keys, only the signed-in owner sees the payment form.
+When a plan can't be bought online yet, sign-up and the checkup show a short request form (`POST /api/want`) that lands in the portal and the owner's email. With Stripe's test keys, only the signed-in owner sees the payment form.
+
+The server counts real sign-ups that got half-price setup and ends the offer at five. A contract is a number of monthly payments, counted in `monthPaid`. At the last one the price goes back to regular unless the client extended. Contracts never renew by themselves. Early-leaving amounts are shown on the client's profile and never charged by code.
+
+The website review is made by software and says so, on the page, in the email and in the report. Never present it as a person's work or delay it to look like one. It covers the home page only. Limits: 25 a day for everyone, 4 for one connection, 3 for one email. The deploy adds the browser and a five-minute timer when `CLAUDE_KEY` is there. It has only been tested against stand-ins, never with a real key or a real website.
 
 Call answering, spam screening and quote and invoice follow-ups are run through Jobber (its Receptionist add-on and Connect plan), not by this code. Don't sell them on the site until he has tested them on a real account.
 
@@ -82,6 +88,6 @@ The promise on the site is "Keep the tools you already use". The owner wants Wil
 
 ## Testing
 
-Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `138 ok` and `BAD []`. Clear the local database between runs:
+Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `178 ok` and `BAD []`. Clear the local database between runs:
 
 `npx wrangler d1 execute william-and-main --local --command "DELETE FROM docs; DELETE FROM tokens; DELETE FROM hits"`

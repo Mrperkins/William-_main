@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-const env = process.env, NAME = 'william-and-main', KEYS = ['ADMIN_EMAIL', 'SECRET_KEY', 'IMPORT_KEY', 'EMAIL_KEY', 'EMAIL_FROM', 'STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET', 'JOBBER_CLIENT_ID', 'JOBBER_CLIENT_SECRET', 'JOBBER_VERSION'];
+const env = process.env, NAME = 'william-and-main', KEYS = ['ADMIN_EMAIL', 'SECRET_KEY', 'IMPORT_KEY', 'EMAIL_KEY', 'EMAIL_FROM', 'STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET', 'JOBBER_CLIENT_ID', 'JOBBER_CLIENT_SECRET', 'JOBBER_VERSION', 'CLAUDE_KEY', 'SPEED_KEY'];
 const say = (t) => { console.log(t); if (env.GITHUB_STEP_SUMMARY) writeFileSync(env.GITHUB_STEP_SUMMARY, t + '\n\n', { flag: 'a' }); };
 const stop = (t) => { say('**Stopped.** ' + t); process.exit(1); };
 const run = (a, input) => { try { return execFileSync(env.WRANGLER || 'npx', [...(env.WRANGLER ? [] : ['wrangler']), ...a], { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] }); } catch (x) { const m = String(x.stderr || '') + String(x.stdout || ''); throw Error(m.slice(-1500)); } };
@@ -18,6 +18,8 @@ try {
   const db = () => JSON.parse(run(['d1', 'list', '--json'])).find((x) => x.name === NAME);
   let d = db(); if (!d) { run(['d1', 'create', NAME]); d = db(); say('Made the database.'); } if (!d) stop('Cloudflare did not make the database. Check that the token can edit D1.');
   const conf = JSON.parse(readFileSync('wrangler.jsonc', 'utf8')); conf.d1_databases[0].database_id = d.uuid || d.database_id; if (domain) { conf.routes = [domain, 'www.' + domain].map((pattern) => ({ pattern, custom_domain: true })); conf.vars = { ...conf.vars, SITE_DOMAIN: domain, SITE_URL: 'https://' + domain }; }
+  /* Website reviews need Cloudflare's browser, and a timer that finishes any that were left halfway. */
+  if (val('CLAUDE_KEY')) { conf.browser = { binding: 'BROWSER' }; conf.triggers = { crons: ['*/5 * * * *'] }; }
   if (!env.DRY) writeFileSync('wrangler.jsonc', JSON.stringify(conf, null, 2) + '\n');
   run(['d1', 'migrations', 'apply', NAME, '--remote']);
   /* Every client website that is live gets its own web address attached too. */
@@ -38,7 +40,7 @@ try {
   }
   run(['secret', 'bulk'], JSON.stringify(put));
   const on = (l) => l.every((k) => put[k] || have.has(k));
-  say(`**The site is online${url ? ' at ' + url : ''}.**\n\nSign in at ${url || 'your address'}/login with your ADMIN_EMAIL.\n\n- Email: ${on(['EMAIL_KEY', 'EMAIL_FROM']) ? 'on' : 'off, so sign-in links cannot be sent yet. Add EMAIL_KEY and EMAIL_FROM'}\n- Payments: ${on(['STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY']) ? (put.STRIPE_SECRET_KEY || '').includes('_live_') ? 'on, with real cards' : 'on, in test mode' : 'off'}\n- Jobber: ${on(['JOBBER_CLIENT_ID', 'JOBBER_CLIENT_SECRET', 'JOBBER_VERSION']) ? 'on' : 'off'}`);
+  say(`**The site is online${url ? ' at ' + url : ''}.**\n\nSign in at ${url || 'your address'}/login with your ADMIN_EMAIL.\n\n- Email: ${on(['EMAIL_KEY', 'EMAIL_FROM']) ? 'on' : 'off, so sign-in links cannot be sent yet. Add EMAIL_KEY and EMAIL_FROM'}\n- Website reviews: ${on(['CLAUDE_KEY']) ? 'on' + (on(['SPEED_KEY']) ? ', with Google\'s speed test' : ', without the speed test. Add SPEED_KEY for that') : 'off. Add CLAUDE_KEY'}\n- Payments: ${on(['STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY']) ? (put.STRIPE_SECRET_KEY || '').includes('_live_') ? 'on, with real cards' : 'on, in test mode' : 'off'}\n- Jobber: ${on(['JOBBER_CLIENT_ID', 'JOBBER_CLIENT_SECRET', 'JOBBER_VERSION']) ? 'on' : 'off'}`);
 } catch (x) {
   const m = x.message; console.log(m);
   stop(/authentication|10000|9109|Unauthorized/i.test(m) ? 'Cloudflare did not accept the token. Make a new one with the "Edit Cloudflare Workers" template, plus D1 Edit, and check the account ID.' : /zone|custom domain|100117/i.test(m) ? 'Cloudflare could not attach ' + domain + '. The web address has to be in the same Cloudflare account, and the token has to cover it.' : /Stripe said/.test(m) ? m : 'Something went wrong. The details are in the log above. Send them to Claude.');

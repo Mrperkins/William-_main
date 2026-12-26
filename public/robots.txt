@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /report/
+Disallow: /review/
 Disallow: /admin
 Disallow: /dashboard
 Disallow: /preview/

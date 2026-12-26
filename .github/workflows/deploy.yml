@@ -28,3 +28,5 @@ jobs:
           JOBBER_CLIENT_SECRET: ${{ secrets.JOBBER_CLIENT_SECRET }}
           JOBBER_VERSION: ${{ secrets.JOBBER_VERSION }}
           IMPORT_KEY: ${{ secrets.IMPORT_KEY }}
+          CLAUDE_KEY: ${{ secrets.CLAUDE_KEY }}
+          SPEED_KEY: ${{ secrets.SPEED_KEY }}

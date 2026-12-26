@@ -28,8 +28,18 @@ Open **Actions, Put the site online, Run workflow**. It takes two or three minut
 - **Call answering and follow-ups.** With live keys, the two bigger packages can't be bought until you tick "Call answering is tested".
 - **Emails to prospects.** Each one waits for your approval.
 
+## Free website reviews
+
+- Off until you add `CLAUDE_KEY` in GitHub and press the button. The steps are in your portal's to-do list.
+- Each one costs about 20 cents, paid from the credit in your Claude Console account. The site does 25 a day at most.
+- Cloudflare's free plan includes 10 minutes of browser time a day. If reviews stop partway, the $5 a month Workers plan is the likely fix.
+- Each review shows up under People in your portal, with a link to read it. Nothing else is sent to them unless you send it.
+- To start charging or to stop, ask Claude.
+
 ## 4. Stripe
 
+- **Contracts.** The site counts each monthly payment. It emails the client when one payment is left and again at the last one. They can extend from their dashboard. If they don't, their price goes back to the regular one and they're month to month.
+- **If someone leaves early.** Their profile in the portal shows what they owe back: only the contract discount so far. Nothing is charged by itself. You decide, then send it as an invoice from Stripe.
 - Sign in to your portal first, in the same browser. In test mode only you can see the payment form.
 - In test mode, sign up on your own site with the card 4242 4242 4242 4242.
 - Turn on Apple Pay, Google Pay and Link under Settings, Payment methods.
@@ -56,7 +66,7 @@ Nothing moves while this repository is public, because the research names real b
 
 ## 8. Marketing checkups
 
-A paid checkup shows up under Clients with a due date five business days out. Copy the prompt into your AI tool, paste the answer back, test their phone and website yourself, read every line, then send it. If they sign up with the same email within 30 days of the report, the $149 comes off their setup fee by itself.
+A paid checkup shows up under Clients with a due date five business days out. Copy the prompt into your AI tool, paste the answer back, test their phone and website yourself, read every line, then send it. If they sign up with the same email within 30 days of the report, the $199 comes off their setup fee by itself.
 
 ## 9. Tap-to-review stands and cards
 
@@ -64,4 +74,4 @@ Have the factory write a numbered link on each piece, `https://YOUR-ADDRESS/r/00
 
 ## 10. Changing a price
 
-Ask for it to be changed in `src/prices.js`. That one file sets the site, the portal and what Stripe charges. The New Year offer turns itself off at the end of January 31, 2027, Central time.
+Ask for it to be changed in `src/prices.js`. That one file sets the site, the portal and what Stripe charges. Package setup is half off for the first five clients. The site counts real sign-ups and drops the offer once five places are taken. Test sign-ups don't count. Contracts take 10% off for 3 months, 15% for 6 and 20% for 12. If you want to change any of these, ask Claude, because the wording on the pages has to change too.

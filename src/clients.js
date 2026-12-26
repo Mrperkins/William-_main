@@ -1,6 +1,6 @@
 /* Everything a client gets: their real website, the requests it brings in, their dashboard and their monthly report. */
 import { site } from './preview.js';
-import { SV } from './prices.js';
+import { SV, price, TERMS } from './prices.js';
 import { email } from './emails.js';
 import { DAY, clean, fail, get, isAdmin, isMail, iso, json, list, mail, merge, now, once, put, rand, token, tooMany, usd, un64, b64, stripe, hash } from './core.js';
 
@@ -99,7 +99,7 @@ async function numbers(e, id, m) { const l = (await list(e, 'requests')).filter(
 /* ---- Their dashboard. Everything on it is real: if there is nothing yet, it says so. ---- */
 export async function me(e, w) {
   const c = await mine(e, w); if (!c) return null; const q = await get(e, 'intake', c.id), s = await get(e, 'sites', c.id), first = Date.parse(c.on) + 30 * DAY;
-  return { c, d: { biz: c.biz, owner: c.owner.split(' ')[0], live: c.status === 'live', asked: !c.stripe || !!q?.done, jobber: c.access?.find((x) => x.k === 'Jobber')?.v, svc: c.svc.map((x) => SV[x][0]), buy: c.buy, mo: c.mo, fee: c.fee, today: iso(), first: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).format(first), pays: !!c.stripe?.customer && !!e.STRIPE_SECRET_KEY,
+  return { c, d: { biz: c.biz, owner: c.owner.split(' ')[0], live: c.status === 'live', asked: !c.stripe || !!q?.done, jobber: c.access?.find((x) => x.k === 'Jobber')?.v, svc: c.svc.map((x) => SV[x][0]), buy: c.buy, mo: c.mo, fee: c.fee, full: c.full, base: c.base || c.mo, save: (c.base || c.mo) - c.mo, term: c.term || 0, termPaid: c.termPaid || 0, next: c.next || 0, offers: c.stripe?.sub ? [3, 6, 12].map((t) => { const b = c.base || c.mo, p = price(c.svc); return [t, p && p.base === b ? price(c.svc, { term: t }).mo : Math.round(b * (100 - TERMS[t]) / 100)]; }) : [], today: iso(), first: new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).format(first), pays: !!c.stripe?.customer && !!e.STRIPE_SECRET_KEY,
     site: s ? { status: s.status, approved: s.approved || '', domain: s.domain || '', blink: !!s.blink, url: s.status === 'live' ? 'https://' + s.domain : '/site/' + c.id, look: '/site/' + c.id } : null,
     requests: (await list(e, 'requests')).filter((x) => x.client === c.id).sort((a, b) => b.at - a.at).slice(0, 300).map(({ client: _, hour: __, ...x }) => ({ ...x, on: iso(x.at) })),
     log: (c.log || []).slice(-12).reverse(), months: (await list(e, 'months')).filter((x) => x.client === c.id && x.status === 'sent').sort((a, b) => b.m.localeCompare(a.m)).map((x) => ({ ...x, name: monthName(x.m) })) } };

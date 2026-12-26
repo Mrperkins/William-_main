@@ -1,8 +1,9 @@
-import { price, SV, TAP, CHECKUP, CREDIT_DAYS } from './prices.js';
+import { price, SV, TAP, CHECKUP, CREDIT_DAYS, FIRST, TERMS } from './prices.js';
 import { report } from './report.js';
 import { site } from './preview.js';
 import { SECTIONS } from './questions.js';
 import { clientHost, clientPreview, clientDo, adminSite, me, photo } from './clients.js';
+import { reviewAsk, reviewOn, reviewPage, reviewStream, reviewTimer } from './review.js';
 import { legal, LEGAL_VERSION } from './legal.js';
 import { email } from './emails.js';
 import { COLLS, DAY, b64, clean, cookie, enc, fail, get, hash, isAdmin, isMail, iso, json, key, list, lock, mac, mail, merge, now, once, owner, put, rand, same, setC, slug, stripe, token, tooMany, un64, unlock, usd, who } from './core.js';
@@ -12,6 +13,8 @@ const liveKey = (e) => !/^(sk|rk)_test/.test(e.STRIPE_SECRET_KEY || 'sk_test');
 const canPay = (e, s) => !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) && (!liveKey(e) || !!s.termsOk), callsOk = (e, s) => !!s.callsOk || !liveKey(e);
 /* Stripe's test mode takes no real card, so only the signed-in owner sees the payment form until live keys are in. */
 const openFor = async (e, r, s) => canPay(e, s) && (liveKey(e) || e.DEV === '1' || isAdmin(e, await who(e, r)));
+/* How many of the first-client places are open. Test sign-ups don't use one up. */
+const left = async (e) => Math.max(0, FIRST - (await list(e, 'clients')).filter((c) => c.half && c.real).length);
 const NOTYET = "Online payment isn't open yet. Email us and we'll get you started.";
 
 /* Sign-up and payment */
@@ -27,11 +30,11 @@ async function checkupPay(e, r, url, b) {
 }
 /* While something can't be bought online: a name, a way to reply, and what they chose. No agreement and no payment. */
 async function wants(e, r, url, b) {
-  const name = clean(b.name, 120), reach = clean(b.reach, 160), p = b.checkup === true ? null : price(b.svc);
+  const name = clean(b.name, 120), reach = clean(b.reach, 160), open = b.checkup === true ? 0 : await left(e), p = b.checkup === true ? null : price(b.svc, { term: +b.term, half: open > 0 });
   if (!name) return fail('Add your name.'); if (!isMail(reach) && reach.replace(/\D/g, '').length < 10) return fail('Add an email address, or a phone number with the area code.');
   if (!p && b.checkup !== true) return fail('Choose at least one service.');
   if (await tooMany(e, 'want:' + (r.headers.get('cf-connecting-ip') || 'x'), 6, 36e5)) return fail('We have your request. Please wait an hour before sending another.', 429);
-  const what = p ? `${p.name}${p.name === 'Single services' ? ' (' + p.svc.map((x) => SV[x][0]).join(', ') + ')' : ''}: ${usd(p.mo)} a month, ${usd(p.fee)} setup` : `Marketing checkup: ${usd(CHECKUP)} once`;
+  const what = p ? `${p.name}${p.name === 'Single services' ? ' (' + p.svc.map((x) => SV[x][0]).join(', ') + ')' : ''}: ${usd(p.mo)} a month${TERMS[b.term] ? ' on a ' + +b.term + '-month contract' : ', month to month'}, ${usd(p.fee)} setup${p.half ? ' as one of your first five' : ''}` : `Marketing checkup: ${usd(CHECKUP)} once`;
   await put(e, 'people', 'want-' + now() + '-' + rand().slice(0, 4).replace(/\W/g, 'x'), { name, how: reach, why: 'Asked about a plan on the website. ' + what, at: iso(), done: false });
   await mail(e, e.ADMIN_EMAIL, 'New request: ' + name.replace(/[\r\n]+/g, ' '), `${name} asked about a plan.\n\n${what}\nReach them at: ${reach}\n\nNothing has been paid or agreed.\n\n${url.origin}/admin`);
   return json({ ok: true });
@@ -46,24 +49,52 @@ async function checkupPaid(e, s, origin) {
 async function checkout(e, r, url, b) {
   const set = (await get(e, 'settings', 'main')) || {}; if (!await openFor(e, r, set)) return fail(NOTYET, 503);
   if (!callsOk(e, set) && (b.svc || []).some((x) => x === 'calls' || x === 'follow')) return fail('Call answering and follow-ups open soon. Choose Get Found or Get Booked for now, and add them later.');
-  const p = price(b.svc), f = {}; for (const k of ['biz', 'owner', 'place', 'trade', 'phone', 'best', 'url']) f[k] = clean(b[k]); f.mail = clean(b.mail).toLowerCase();
-  if (!p) return fail('Choose at least one service.'); const add = b.tap === true && !p.tap ? TAP : 0; if (!f.biz || !f.owner || !f.phone) return fail('Add your name, business name and phone number.'); if (!isMail(f.mail)) return fail('Check your email address.'); if (b.agree !== true) return fail('Please agree to the monthly price first.');
+  /* The page says which price it showed. If the last half-price setup went while they were typing, say so instead of charging something else. */
+  const term = TERMS[b.term] ? +b.term : 0, open = await left(e), p = price(b.svc, { term, half: b.half === true && open > 0 }), f = {}; for (const k of ['biz', 'owner', 'place', 'trade', 'phone', 'best', 'url']) f[k] = clean(b[k]); f.mail = clean(b.mail).toLowerCase();
+  if (!p) return fail('Choose at least one service.'); const add = b.tap === true && !p.tap ? TAP : 0; if (!f.biz || !f.owner || !f.phone) return fail('Add your name, business name and phone number.'); if (!isMail(f.mail)) return fail('Check your email address.'); if (b.half === true && !open) return fail('Our first five places have just filled, so setup is no longer half off. Reload the page to see the current price. Nothing was charged.', 409); if (b.agree !== true) return fail('Please agree to the monthly price first.');
   if (await tooMany(e, 'pay:' + (r.headers.get('cf-connecting-ip') || 'x'), 20, 36e5)) return fail('Too many tries. Please wait an hour, or email us.', 429);
   const id = slug(f.biz) + '-' + rand().slice(0, 8).toLowerCase().replace(/[^a-z0-9]/g, 'x'), back = await token(e, 'intake', id, 60 * DAY), item = (name, amt, rec) => ({ quantity: 1, price_data: { currency: 'usd', unit_amount: amt * 100, product_data: { name }, ...(rec ? { recurring: { interval: 'month' } } : {}) } });
   const had = await credit(e, f.mail), off = had ? Math.min(CHECKUP, p.fee) : 0, due = p.fee - off;
-  await put(e, 'signups', id, { ...f, svc: p.svc, buy: p.name, mo: p.mo, fee: due, off, had: off ? had.id : '', tap: p.tap || !!add, tapFee: add, at: iso(), agreed: new Date().toISOString(), terms: LEGAL_VERSION });
-  const s = await stripe(e, 'checkout/sessions', { ui_mode: 'embedded_page', mode: 'subscription', customer_email: f.mail, client_reference_id: id, line_items: { 0: item('William & Main: ' + p.name, p.mo, 1), ...(due ? { 1: item(off ? 'One-time setup, less your ' + usd(off) + ' checkup' : 'One-time setup', due) } : {}), ...(add ? { 2: item('Tap-to-review set', add) } : {}) }, subscription_data: { trial_period_days: 30, metadata: { signup: id } }, metadata: { signup: id }, return_url: url.origin + '/welcome?session_id={CHECKOUT_SESSION_ID}' }, id);
+  await put(e, 'signups', id, { ...f, svc: p.svc, buy: p.name, mo: p.mo, base: p.base, full: p.full, term, half: p.half, fee: due, off, had: off ? had.id : '', tap: p.tap || !!add, tapFee: add, at: iso(), agreed: new Date().toISOString(), terms: LEGAL_VERSION });
+  const s = await stripe(e, 'checkout/sessions', { ui_mode: 'embedded_page', mode: 'subscription', customer_email: f.mail, client_reference_id: id, line_items: Object.assign({}, [item('William & Main: ' + p.name + (term ? ', ' + term + '-month contract' : ''), p.mo, 1), due && item(off ? 'One-time setup, less your ' + usd(off) + ' checkup' : 'One-time setup', due), add && item('Tap-to-review set', add)].filter(Boolean)), subscription_data: { trial_period_days: 30, metadata: { signup: id } }, metadata: { signup: id }, return_url: url.origin + '/welcome?session_id={CHECKOUT_SESSION_ID}' }, id);
   return json({ clientSecret: s.client_secret, publishableKey: e.STRIPE_PUBLISHABLE_KEY, off }, 200, { 'set-cookie': setC('wm_i', back, 60 * 86400, url) });
 }
+/* What they agreed to, in the same words everywhere. */
+const terms = (u) => u.term ? [`You chose a ${u.term}-month contract, which saves you ${usd(u.base - u.mo)} a month. It covers your first ${u.term} monthly payments. We email you twice before it ends. Then you can extend it, or carry on month to month at the regular ${usd(u.base)}. It never renews by itself.`, `You can leave early. You'd pay back what the contract has saved you so far, and nothing for the months that are left.`] : [];
 async function paid(e, s, origin) {
   if (s.metadata?.checkup) return checkupPaid(e, s, origin);
   const id = s.metadata?.signup, u = id && await get(e, 'signups', id); if (!u || !['paid', 'no_payment_required'].includes(s.payment_status)) return;
-  const acc = { google: 'Google listing', site: 'Web address', booking: 'Jobber', ads: 'Google Ads' }, c = { biz: u.biz, owner: u.owner, place: u.place, trade: u.trade, phone: u.phone, mail: u.mail, best: u.best, url: u.url, on: iso(), svc: u.svc, buy: u.buy, mo: u.mo, fee: u.fee, tap: !!u.tap, review: '', tag: '', status: 'setup', fresh: true, facts: [], access: u.svc.filter((x) => acc[x]).map((x) => ({ k: acc[x], v: 'Not yet' })), extra: [], sum: '', note: '', needsRead: !!u.url, stripe: { customer: s.customer || '', sub: s.subscription || '' } };
+  const acc = { google: 'Google listing', site: 'Web address', booking: 'Jobber', ads: 'Google Ads' }, c = { biz: u.biz, owner: u.owner, place: u.place, trade: u.trade, phone: u.phone, mail: u.mail, best: u.best, url: u.url, on: iso(), svc: u.svc, buy: u.buy, mo: u.mo, base: u.base || u.mo, full: u.full ?? u.fee, term: u.term || 0, termPaid: 0, terms: 1, half: !!u.half, real: liveKey(e) || e.DEV === '1', fee: u.fee, tap: !!u.tap, review: '', tag: '', status: 'setup', fresh: true, facts: [], access: u.svc.filter((x) => acc[x]).map((x) => ({ k: acc[x], v: 'Not yet' })), extra: [], sum: '', note: '', needsRead: !!u.url, stripe: { customer: s.customer || '', sub: s.subscription || '' } };
   const one = u.fee + (u.tapFee || 0); if (one) await once(e, 'payments', id + '-setup', { client: id, amount: one, kind: 'once', at: iso() });
   if (!await once(e, 'clients', id, c)) return; if (u.had) await merge(e, 'checkups', u.had, { used: true });
+  const deal = terms(u);
   const link = origin + '/welcome?t=' + await token(e, 'intake', id, 60 * DAY);
-  await mail(e, u.mail, 'Welcome to William & Main', `Hello ${u.owner.split(' ')[0]},\n\nThank you for signing up. ${one ? `Your payment of ${usd(one)} went through${u.tapFee ? ', including your tap-to-review set' : ''}. ` : ''} Your monthly price of ${usd(u.mo)} starts in 30 days.\n\nThe next step is a few short questions about ${u.biz}. Your answers save as you go, and you can skip anything you don't know:\n${link}\n\nWilliam & Main`, email({ origin, photo: 'h-dawn.webp', title: `You're in, ${u.owner.split(' ')[0]}.`, lines: [`Thank you for signing up. We've started on ${u.biz}.`, "We need one thing from you: a few questions about your prices, hours and customers. It saves as you go, so do it in pieces if that's easier."], button: ['Answer the questions', link], rows: [['You chose', u.buy], ...(one ? [['Paid today', usd(one)]] : []), ['First monthly bill', new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(Date.parse(iso()) + 30 * DAY) + ', ' + usd(u.mo)], ['Contract', 'None']], after: ["Nothing goes live until you've looked it over."], address: ((await get(e, 'settings', 'main')) || {}).address }));
-  await mail(e, e.ADMIN_EMAIL, `New sign-up: ${u.biz}, ${u.place}`, `${u.owner} from ${u.place} signed up for ${u.buy}.\n\n${usd(u.fee)} setup${u.off ? ' (after a ' + usd(u.off) + ' checkup credit)' : ''}${u.tapFee ? ' and a $' + u.tapFee + ' tap-to-review set' : ''}, then ${usd(u.mo)} a month.\nPhone: ${u.phone}\nEmail: ${u.mail}\nBest time: ${u.best || 'Not given'}\nWebsite: ${u.url || 'None given'}\n\nOpen the portal: ${origin}/admin`);
+  await mail(e, u.mail, 'Welcome to William & Main', `Hello ${u.owner.split(' ')[0]},\n\nThank you for signing up. ${one ? `Your payment of ${usd(one)} went through${u.tapFee ? ', including your tap-to-review set' : ''}. ` : ''} Your monthly price of ${usd(u.mo)} starts in 30 days.${deal.map((x) => '\n\n' + x).join('')}\n\nThe next step is a few short questions about ${u.biz}. Your answers save as you go, and you can skip anything you don't know:\n${link}\n\nWilliam & Main`, email({ origin, photo: 'h-dawn.webp', title: `You're in, ${u.owner.split(' ')[0]}.`, lines: [`Thank you for signing up. We've started on ${u.biz}.`, "We need one thing from you: a few questions about your prices, hours and customers. It saves as you go, so do it in pieces if that's easier."], button: ['Answer the questions', link], rows: [['You chose', u.buy], ...(one ? [['Paid today', usd(one)]] : []), ['First monthly bill', new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' }).format(Date.parse(iso()) + 30 * DAY) + ', ' + usd(u.mo)], ['Contract', u.term ? u.term + ' months' : 'None, month to month']], after: [...deal, "Nothing goes live until you've looked it over."], address: ((await get(e, 'settings', 'main')) || {}).address }));
+  await mail(e, e.ADMIN_EMAIL, `New sign-up: ${u.biz}, ${u.place}`, `${u.owner} from ${u.place} signed up for ${u.buy}${u.term ? ' on a ' + u.term + '-month contract' : ''}.\n\n${usd(u.fee)} setup${u.half ? ', half off as one of your first five' : ''}${u.off ? ' (after a ' + usd(u.off) + ' checkup credit)' : ''}${u.tapFee ? ' and a $' + u.tapFee + ' tap-to-review set' : ''}, then ${usd(u.mo)} a month.\nPhone: ${u.phone}\nEmail: ${u.mail}\nBest time: ${u.best || 'Not given'}\nWebsite: ${u.url || 'None given'}\n\nOpen the portal: ${origin}/admin`);
+}
+/* A contract is a number of monthly payments, so it stays right even if we moved their first bill. */
+async function setPrice(e, c, mo, tag) {
+  const s = await stripe(e, 'subscriptions/' + c.stripe.sub), it = s.items.data[0];
+  await stripe(e, 'subscriptions/' + c.stripe.sub, { proration_behavior: 'none', items: { 0: { id: it.id, price_data: { currency: 'usd', product: it.price.product, unit_amount: mo * 100, recurring: { interval: 'month' } } } } }, 'price-' + tag);
+}
+async function monthPaid(e, c, inv, origin) {
+  if (!c.term || c.lastInv === inv || await get(e, 'payments', inv)) return;
+  const n = (c.termPaid || 0) + 1, left = c.term - n, base = c.base || c.mo, go = origin + '/dashboard#account', hi = 'Hello ' + String(c.owner || '').split(' ')[0] + ',\n\n';
+  const how = `You can extend for 3, 6 or 12 months from your dashboard, under Account:\n${go}\n\nIf you do nothing, you carry on month to month at the regular ${usd(base)} and can leave any time. Nothing renews by itself.\n\nWilliam & Main`;
+  if (left > 0) { await merge(e, 'clients', c.id, { termPaid: n, lastInv: inv }); if (left === 1 && !c.next) await mail(e, c.mail, 'Your contract is almost done', hi + `Your ${c.term}-month contract has one payment left. ${how}`); return; }
+  if (c.next) { const t = c.next, mo = price(c.svc, { term: t })?.mo || c.mo; await setPrice(e, c, c.nextMo || mo, inv); await merge(e, 'clients', c.id, { term: t, termPaid: 0, terms: (c.terms || 1) + 1, mo: c.nextMo || mo, next: 0, nextMo: 0, lastInv: inv }); await mail(e, c.mail, 'Your new contract has started', hi + `Your ${t}-month contract starts with your next payment, at ${usd(c.nextMo || mo)} a month.\n\nWilliam & Main`); }
+  else { await setPrice(e, c, base, inv); await merge(e, 'clients', c.id, { term: 0, termPaid: 0, mo: base, lastInv: inv }); await mail(e, c.mail, 'Your contract is complete', hi + `That was the last payment on your ${c.term}-month contract. From next month you're month to month at ${usd(base)}, and you can leave any time.\n\nWant the lower price back? Extend for 3, 6 or 12 months from your dashboard, under Account:\n${go}\n\nWilliam & Main`); await once(e, 'people', 'term-' + inv, { name: c.biz, how: c.phone || c.mail, why: `Finished their ${c.term}-month contract. Now month to month at ${usd(base)}. A good time to ask how it's going.`, at: iso(), done: false }); }
+}
+/* A client asks to extend, or to start a contract from month to month. */
+async function extend(e, c, b) {
+  const t = +b.term, off = TERMS[t]; if (!t || !off) return fail('Choose 3, 6 or 12 months.'); if (b.agree !== true) return fail('Please agree first.'); if (!c.stripe?.sub) return fail('Email us and we will set this up for you.');
+  /* The price they were promised stays the starting point, even if the site's prices have changed since. */
+  const base = c.base || c.mo, now0 = price(c.svc), mo = now0 && now0.base === base ? price(c.svc, { term: t }).mo : Math.round(base * (100 - off) / 100), note = { log: [...(c.log || []), { t: `Agreed to ${t} months at ${usd(mo)} a month`, at: iso() }].slice(-60) };
+  if (c.term) await merge(e, 'clients', c.id, { next: t, nextMo: mo, ...note });
+  else { await setPrice(e, c, mo, c.id + '-' + (c.terms || 1) + '-' + t); await merge(e, 'clients', c.id, { term: t, termPaid: 0, terms: (c.terms || 1) + 1, mo, base, ...note }); }
+  await once(e, 'people', 'extend-' + c.id + '-' + (c.terms || 1), { name: c.biz, how: c.phone || c.mail, why: `Chose a ${t}-month contract at ${usd(mo)} a month.`, at: iso(), done: false });
+  await mail(e, c.mail, 'Your contract with William & Main', `Hello ${String(c.owner || '').split(' ')[0]},\n\nYou chose ${t} months at ${usd(mo)} a month. It ${c.term ? 'starts when your current contract ends' : 'starts with your next payment'}. After that you can extend again, or carry on month to month at ${usd(base)}. It never renews by itself.\n\nYou can leave early. You'd pay back what the contract has saved you so far, and nothing for the months that are left.\n\nWilliam & Main`);
+  return json({ ok: true });
 }
 async function stripeHook(e, r, origin) {
   const raw = await r.text(), sig = Object.groupBy((r.headers.get('stripe-signature') || '').split(',').map((x) => x.split('=')), (x) => x[0]), t = sig.t?.[0]?.[1];
@@ -72,7 +103,7 @@ async function stripeHook(e, r, origin) {
   if (!(sig.v1 || []).some((x) => same(enc.encode(x[1] || ''), enc.encode(want)))) return fail('bad signature');
   const ev = JSON.parse(raw), o = ev.data.object, sub = o.parent?.subscription_details?.subscription || o.subscription, find = async () => sub && (await list(e, 'clients')).find((c) => c.stripe?.sub === sub);
   if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') await paid(e, o, origin);
-  else if (ev.type === 'invoice.paid' && o.billing_reason !== 'subscription_create' && o.amount_paid > 0) { const c = await find(); if (c) await once(e, 'payments', o.id, { client: c.id, amount: o.amount_paid / 100, kind: 'monthly', at: iso() }); }
+  else if (ev.type === 'invoice.paid' && o.billing_reason !== 'subscription_create' && o.amount_paid > 0) { const c = await find(); if (c) { await monthPaid(e, c, o.id, origin); await once(e, 'payments', o.id, { client: c.id, amount: o.amount_paid / 100, kind: 'monthly', at: iso() }); } }
   else if (ev.type === 'invoice.payment_failed') { const c = await find(); if (c && await once(e, 'people', 'pay-' + o.id, { name: c.biz, how: c.phone || c.mail, why: 'Their monthly payment did not go through', at: iso(), done: false })) await mail(e, e.ADMIN_EMAIL, 'Payment problem: ' + c.biz, `The monthly payment for ${c.biz} did not go through. Stripe will try again.\n\n${origin}/admin`); }
   else if (ev.type === 'customer.subscription.deleted') { const c = (await list(e, 'clients')).find((x) => x.stripe?.sub === o.id); if (c && await once(e, 'people', 'end-' + o.id, { name: c.biz, how: c.phone || c.mail, why: 'Their subscription has ended', at: iso(), done: false })) await mail(e, e.ADMIN_EMAIL, 'Subscription ended: ' + c.biz, `${c.biz} is no longer subscribed.\n\n${origin}/admin`); }
   return json({ ok: true });
@@ -144,7 +175,7 @@ async function jobberHook(e, r, ctx) {
 /* Everything the private portal can do */
 async function admin(e, r, url, path) {
   if (path === 'all') { const o = {}; await Promise.all(COLLS.map(async (c) => { o[c] = (await list(e, c)).map(({ stripe: _, ...d }) => d); })); return json(o); }
-  if (path === 'status') return json({ email: !!(e.EMAIL_KEY && e.EMAIL_FROM), stripe: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY && e.STRIPE_WEBHOOK_SECRET), jobber: !!(e.JOBBER_CLIENT_ID && e.JOBBER_CLIENT_SECRET && e.JOBBER_VERSION && e.SECRET_KEY), feed: !!e.IMPORT_KEY, domain: e.SITE_DOMAIN || '', live: !/^sk_test|^rk_test/.test(e.STRIPE_SECRET_KEY || 'sk_test') });
+  if (path === 'status') return json({ review: reviewOn(e), email: !!(e.EMAIL_KEY && e.EMAIL_FROM), stripe: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY && e.STRIPE_WEBHOOK_SECRET), jobber: !!(e.JOBBER_CLIENT_ID && e.JOBBER_CLIENT_SECRET && e.JOBBER_VERSION && e.SECRET_KEY), feed: !!e.IMPORT_KEY, domain: e.SITE_DOMAIN || '', live: !/^sk_test|^rk_test/.test(e.STRIPE_SECRET_KEY || 'sk_test') });
   if (/^(photo|site\/\w+|month\/\w+)$/.test(path) && r.method === 'POST') return adminSite(e, r, url, path);
   if (path === 'doc' && r.method === 'POST') { const b = await r.json(), [c, id] = String(b.path || '').split('/'); if (!COLLS.includes(c) || !/^[\w-]{1,140}$/.test(id || '')) return fail('Not allowed'); if (JSON.stringify(b.data || {}).length > 2e5) return fail('Too long', 413);
     if (b.op === 'del') { await e.DB.prepare('DELETE FROM docs WHERE coll=? AND id=?').bind(c, id).run(); return json({ ok: true }); } const d = { ...b.data }; delete d.id; const cur = await get(e, c, id); if (c === 'clients' && cur?.stripe) d.stripe = cur.stripe;
@@ -198,7 +229,10 @@ async function route(r, e, ctx) {
   if (p === '/api/in' && post) { const m = await owner(e, 'link', String((await r.json()).t || ''), true); if (!m) return fail('That link has expired or was already used.', 401); return json({ go: isAdmin(e, m) ? '/admin' : '/dashboard' }, 200, { 'set-cookie': setC('wm', await token(e, 'session', m, 30 * DAY), 30 * 86400, url) }); }
   if (p === '/api/out' && post) { await e.DB.prepare('DELETE FROM tokens WHERE hash=?').bind(await hash(cookie(r, 'wm') || '-')).run(); return json({ ok: true }, 200, { 'set-cookie': setC('wm', '', 0, url) }); }
   if (p === '/api/checkout' && post) return checkout(e, r, url, await r.json());
-  if (p === '/api/start' && post) return wants(e, r, url, await r.json());
+  if (p === '/api/review' && post) return reviewAsk(e, r, await r.json());
+  if (p === '/api/review/run' && post) return reviewStream(e, ctx, clean((await r.json()).id, 40), url.origin);
+  if (p.startsWith('/review/')) { const [id, pic] = p.slice(8).split('/'), c = /^[\w-]{20,40}$/.test(id) && await get(e, 'reviews', id); if (!c || c.status !== 'done') return say('This review isn\'t here', 'It may still be on its way to your email.', '/review'); if (pic) { const s = ['phone', 'desk'].includes(pic) && await get(e, 'shots', id + '-' + pic); return s ? new Response(un64(s.d), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=86400', 'x-robots-tag': 'noindex' } }) : fail('Not found', 404); } const set = (await get(e, 'settings', 'main')) || {}; return new Response(reviewPage(c, { from: set.from, address: set.address, phone: '/review/' + id + '/phone', desk: c.desk ? '/review/' + id + '/desk' : '', face: '@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(/hanken.woff2)}' }), { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' } }); }
+  if (p === '/api/want' && post) return wants(e, r, url, await r.json());
   if (p === '/api/checkup' && post) return checkupPay(e, r, url, await r.json());
   if (p.startsWith('/report/')) { const id = p.slice(8), set = (await get(e, 'settings', 'main')) || {}, c = /^[\w-]{10,140}$/.test(id) && await get(e, 'checkups', id); return c && c.status === 'sent' ? new Response(report(c, { from: set.from, address: set.address, face: '@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(/hanken.woff2)}' }), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'cache-control': 'private, no-store' } }) : say("That report isn't here", 'Check the link in your email, or reply to it and we will help.', '/'); }
   if (p === '/api/start' && post) { const t = String((await r.json()).t || ''); return await owner(e, 'intake', t) ? json({ ok: true }, 200, { 'set-cookie': setC('wm_i', t, 60 * 86400, url) }) : fail('This link has expired.', 401); }
@@ -207,7 +241,7 @@ async function route(r, e, ctx) {
   if (p === '/api/slots') return json({ taken: (await e.DB.prepare("SELECT id FROM docs WHERE coll='bookings'").all()).results.map((x) => +x.id) });
   if (p.startsWith('/f/')) return photo(e, p.slice(3));
   if (p === '/terms' || p === '/privacy') return new Response(legal(p.slice(1), (await get(e, 'settings', 'main')) || {}), { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'public, max-age=300' } });
-  if (p === '/api/open') { const s = (await get(e, 'settings', 'main')) || {}; return json({ pay: await openFor(e, r, s), test: !liveKey(e) && e.DEV !== '1', calls: callsOk(e, s), mail: s.from || '', card: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) }); }
+  if (p === '/api/open') { const s = (await get(e, 'settings', 'main')) || {}; return json({ pay: await openFor(e, r, s), test: !liveKey(e) && e.DEV !== '1', calls: callsOk(e, s), left: await left(e), review: reviewOn(e), mail: s.from || '', card: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) }); }
   if (p === '/api/site-test' && post) return json({ say: 'This is your preview, so nothing was sent. On the live site, it lands in your dashboard and your email.' });
   if (p.startsWith('/preview/')) { const l = await get(e, 'leads', p.slice(9)); return l && !['skipped', 'no'].includes(l.status) ? new Response(site(l), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'public, max-age=300' } }) : say('This preview is no longer here', 'Email us if you would like to see it again.', '/'); }
   /* Review stands and cards carry these links, so where one goes can change without reprinting it. */
@@ -219,10 +253,11 @@ async function route(r, e, ctx) {
   if (p === '/admin' || p === '/admin.html') return isAdmin(e, w) ? page('/admin') : Response.redirect(url.origin + '/login', 302);
   if (p === '/studio' || p === '/studio.html') return isAdmin(e, w) ? page('/studio') : Response.redirect(url.origin + '/login', 302);
   if (p === '/api/me') { const x = await me(e, w); if (!x) return fail('Sign in first', 401); return json(x.d, 200, x.c.stripe ? { 'set-cookie': setC('wm_i', await token(e, 'intake', x.c.id, DAY), 86400, url) } : {}); }
+  if (p === '/api/my/extend' && post) { const c = w && (await list(e, 'clients')).find((x) => x.mail === w); return c ? extend(e, c, await r.json()) : fail('Sign in first', 401); }
   if (/^\/api\/my\/(request|approve|billing)$/.test(p) && post) return clientDo(e, r, url, w, p.slice(8));
   if (p === '/api/ask' && post) { const c = w && (await list(e, 'clients')).find((x) => x.mail === w), t = clean((await r.json()).text, 1000); if (!c) return fail('Sign in first', 401); if (!t) return fail('Tell us what to change.'); if (await tooMany(e, 'ask:' + c.id, 20, DAY)) return fail('That is a lot for one day. Please email us.', 429); await put(e, 'people', 'ask-' + now(), { name: c.biz, how: c.phone || c.mail, why: 'Asked for a change: ' + t, at: iso(), done: false }); await mail(e, e.ADMIN_EMAIL, c.biz + ' asked for a change', t); return json({ ok: true }); }
   if (p === '/dashboard' || p === '/dashboard.html') return isAdmin(e, w) ? Response.redirect(url.origin + '/admin', 302) : w ? page('/dashboard') : Response.redirect(url.origin + '/login', 302);
   if (p.startsWith('/api/')) return fail('Not found', 404);
   return e.ASSETS.fetch(r);
 }
-export default { async fetch(r, e, ctx) { let a; try { a = await route(r, e, ctx); } catch (x) { console.log('error', x.message); a = fail('Something went wrong on our side. Please try again.', 500); } const h = new Headers(a.headers); for (const k in HEAD) if (!h.has(k)) h.set(k, HEAD[k]); return new Response(a.body, { status: a.status, headers: h }); } };
+export default { async scheduled(ev, e) { try { await reviewTimer(e, e.SITE_URL || ''); } catch (x) { console.log('timer', x.message); } }, async fetch(r, e, ctx) { let a; try { a = await route(r, e, ctx); } catch (x) { console.log('error', x.message); a = fail('Something went wrong on our side. Please try again.', 500); } const h = new Headers(a.headers); for (const k in HEAD) if (!h.has(k)) h.set(k, HEAD[k]); return new Response(a.body, { status: a.status, headers: h }); } };
