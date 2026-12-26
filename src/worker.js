@@ -10,18 +10,31 @@ import { COLLS, DAY, b64, clean, cookie, enc, fail, get, hash, isAdmin, isMail, 
 /* What can be sold right now. Real cards need approved terms; anything that depends on call answering waits until the owner has tested it. */
 const liveKey = (e) => !/^(sk|rk)_test/.test(e.STRIPE_SECRET_KEY || 'sk_test');
 const canPay = (e, s) => !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) && (!liveKey(e) || !!s.termsOk), callsOk = (e, s) => !!s.callsOk || !liveKey(e);
+/* Stripe's test mode takes no real card, so only the signed-in owner sees the payment form until live keys are in. */
+const openFor = async (e, r, s) => canPay(e, s) && (liveKey(e) || e.DEV === '1' || isAdmin(e, await who(e, r)));
 const NOTYET = "Online payment isn't open yet. Email us and we'll get you started.";
 
 /* Sign-up and payment */
 const credit = async (e, m) => (await list(e, 'checkups')).find((c) => c.mail === m && c.paid && !c.used && now() < Date.parse(c.sent || iso()) + (CREDIT_DAYS + 1) * DAY);
 async function checkupPay(e, r, url, b) {
-  if (!canPay(e, (await get(e, 'settings', 'main')) || {})) return fail(NOTYET, 503);
+  if (!await openFor(e, r, (await get(e, 'settings', 'main')) || {})) return fail(NOTYET, 503);
   const f = {}; for (const k of ['biz', 'owner', 'phone', 'place', 'trade', 'url', 'runs', 'dom', 'gbp']) f[k] = clean(b[k]); f.pays = clean(b.pays, 1500); f.worry = clean(b.worry, 1500); f.mail = clean(b.mail).toLowerCase();
   if (!f.biz || !f.owner || !f.place) return fail('Add your name, business name, and town and state.'); if (!isMail(f.mail)) return fail('Check your email address.');
   if (await tooMany(e, 'pay:' + (r.headers.get('cf-connecting-ip') || 'x'), 20, 36e5)) return fail('Too many tries. Please wait an hour, or email us.', 429);
   const id = slug(f.biz) + '-' + rand().slice(0, 22).toLowerCase().replace(/[^a-z0-9]/g, 'x'); await put(e, 'asks', id, { ...f, at: iso() });
   const s = await stripe(e, 'checkout/sessions', { ui_mode: 'embedded_page', mode: 'payment', customer_email: f.mail, client_reference_id: id, line_items: { 0: { quantity: 1, price_data: { currency: 'usd', unit_amount: CHECKUP * 100, product_data: { name: 'William & Main: Marketing checkup' } } } }, metadata: { checkup: id }, return_url: url.origin + '/checkup?done=1' }, id);
   return json({ clientSecret: s.client_secret, publishableKey: e.STRIPE_PUBLISHABLE_KEY });
+}
+/* While something can't be bought online: a name, a way to reply, and what they chose. No agreement and no payment. */
+async function wants(e, r, url, b) {
+  const name = clean(b.name, 120), reach = clean(b.reach, 160), p = b.checkup === true ? null : price(b.svc);
+  if (!name) return fail('Add your name.'); if (!isMail(reach) && reach.replace(/\D/g, '').length < 10) return fail('Add an email address, or a phone number with the area code.');
+  if (!p && b.checkup !== true) return fail('Choose at least one service.');
+  if (await tooMany(e, 'want:' + (r.headers.get('cf-connecting-ip') || 'x'), 6, 36e5)) return fail('We have your request. Please wait an hour before sending another.', 429);
+  const what = p ? `${p.name}${p.name === 'Single services' ? ' (' + p.svc.map((x) => SV[x][0]).join(', ') + ')' : ''}: ${usd(p.mo)} a month, ${usd(p.fee)} setup` : `Marketing checkup: ${usd(CHECKUP)} once`;
+  await put(e, 'people', 'want-' + now() + '-' + rand().slice(0, 4).replace(/\W/g, 'x'), { name, how: reach, why: 'Asked about a plan on the website. ' + what, at: iso(), done: false });
+  await mail(e, e.ADMIN_EMAIL, 'New request: ' + name.replace(/[\r\n]+/g, ' '), `${name} asked about a plan.\n\n${what}\nReach them at: ${reach}\n\nNothing has been paid or agreed.\n\n${url.origin}/admin`);
+  return json({ ok: true });
 }
 async function checkupPaid(e, s, origin) {
   const id = s.metadata.checkup, u = await get(e, 'asks', id); if (!u || s.payment_status !== 'paid') return; const { id: _, at, ...f } = u;
@@ -31,7 +44,7 @@ async function checkupPaid(e, s, origin) {
   await mail(e, e.ADMIN_EMAIL, `New checkup: ${f.biz}, ${f.place}`, `${f.owner} paid ${usd(CHECKUP)} for a marketing checkup. The report is due in five business days.\n\nWebsite: ${f.url || 'None given'}\nEmail: ${f.mail}\n\nOpen the portal: ${origin}/admin`);
 }
 async function checkout(e, r, url, b) {
-  const set = (await get(e, 'settings', 'main')) || {}; if (!canPay(e, set)) return fail(NOTYET, 503);
+  const set = (await get(e, 'settings', 'main')) || {}; if (!await openFor(e, r, set)) return fail(NOTYET, 503);
   if (!callsOk(e, set) && (b.svc || []).some((x) => x === 'calls' || x === 'follow')) return fail('Call answering and follow-ups open soon. Choose Get Found or Get Booked for now, and add them later.');
   const p = price(b.svc), f = {}; for (const k of ['biz', 'owner', 'place', 'trade', 'phone', 'best', 'url']) f[k] = clean(b[k]); f.mail = clean(b.mail).toLowerCase();
   if (!p) return fail('Choose at least one service.'); const add = b.tap === true && !p.tap ? TAP : 0; if (!f.biz || !f.owner || !f.phone) return fail('Add your name, business name and phone number.'); if (!isMail(f.mail)) return fail('Check your email address.'); if (b.agree !== true) return fail('Please agree to the monthly price first.');
@@ -185,6 +198,7 @@ async function route(r, e, ctx) {
   if (p === '/api/in' && post) { const m = await owner(e, 'link', String((await r.json()).t || ''), true); if (!m) return fail('That link has expired or was already used.', 401); return json({ go: isAdmin(e, m) ? '/admin' : '/dashboard' }, 200, { 'set-cookie': setC('wm', await token(e, 'session', m, 30 * DAY), 30 * 86400, url) }); }
   if (p === '/api/out' && post) { await e.DB.prepare('DELETE FROM tokens WHERE hash=?').bind(await hash(cookie(r, 'wm') || '-')).run(); return json({ ok: true }, 200, { 'set-cookie': setC('wm', '', 0, url) }); }
   if (p === '/api/checkout' && post) return checkout(e, r, url, await r.json());
+  if (p === '/api/start' && post) return wants(e, r, url, await r.json());
   if (p === '/api/checkup' && post) return checkupPay(e, r, url, await r.json());
   if (p.startsWith('/report/')) { const id = p.slice(8), set = (await get(e, 'settings', 'main')) || {}, c = /^[\w-]{10,140}$/.test(id) && await get(e, 'checkups', id); return c && c.status === 'sent' ? new Response(report(c, { from: set.from, address: set.address, face: '@font-face{font-family:"Hanken Grotesk";font-weight:100 900;src:url(/hanken.woff2)}' }), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'cache-control': 'private, no-store' } }) : say("That report isn't here", 'Check the link in your email, or reply to it and we will help.', '/'); }
   if (p === '/api/start' && post) { const t = String((await r.json()).t || ''); return await owner(e, 'intake', t) ? json({ ok: true }, 200, { 'set-cookie': setC('wm_i', t, 60 * 86400, url) }) : fail('This link has expired.', 401); }
@@ -193,7 +207,7 @@ async function route(r, e, ctx) {
   if (p === '/api/slots') return json({ taken: (await e.DB.prepare("SELECT id FROM docs WHERE coll='bookings'").all()).results.map((x) => +x.id) });
   if (p.startsWith('/f/')) return photo(e, p.slice(3));
   if (p === '/terms' || p === '/privacy') return new Response(legal(p.slice(1), (await get(e, 'settings', 'main')) || {}), { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'public, max-age=300' } });
-  if (p === '/api/open') { const s = (await get(e, 'settings', 'main')) || {}; return json({ pay: canPay(e, s), calls: callsOk(e, s), mail: s.from || '', card: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) }); }
+  if (p === '/api/open') { const s = (await get(e, 'settings', 'main')) || {}; return json({ pay: await openFor(e, r, s), test: !liveKey(e) && e.DEV !== '1', calls: callsOk(e, s), mail: s.from || '', card: !!(e.STRIPE_SECRET_KEY && e.STRIPE_PUBLISHABLE_KEY) }); }
   if (p === '/api/site-test' && post) return json({ say: 'This is your preview, so nothing was sent. On the live site, it lands in your dashboard and your email.' });
   if (p.startsWith('/preview/')) { const l = await get(e, 'leads', p.slice(9)); return l && !['skipped', 'no'].includes(l.status) ? new Response(site(l), { headers: { 'content-type': 'text/html;charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'public, max-age=300' } }) : say('This preview is no longer here', 'Email us if you would like to see it again.', '/'); }
   /* Review stands and cards carry these links, so where one goes can change without reprinting it. */

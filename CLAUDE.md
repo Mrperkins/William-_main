@@ -52,6 +52,8 @@ Tested end to end with stand-ins only, never with real accounts: sign-up, paymen
 
 Two locks to keep: with live Stripe keys, payment is refused until he approves the terms, and call answering and follow-ups are refused until he ticks that he has tested them. `sh tests/live.sh` checks both.
 
+When a plan can't be bought online yet, sign-up and the checkup show a short request form (`POST /api/start`) that lands in the portal and the owner's email. With Stripe's test keys, only the signed-in owner sees the payment form.
+
 Call answering, spam screening and quote and invoice follow-ups are run through Jobber (its Receptionist add-on and Connect plan), not by this code. Don't sell them on the site until he has tested them on a real account.
 
 ## Tools clients already use
@@ -80,6 +82,6 @@ The promise on the site is "Keep the tools you already use". The owner wants Wil
 
 ## Testing
 
-Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `129 ok` and `BAD []`. Clear the local database between runs:
+Needs Python with Playwright. In three terminals: `node tests/fake.mjs`, `npm run dev -- --port 8788`, then `python3 tests/e2e.py`. It should end with `138 ok` and `BAD []`. Clear the local database between runs:
 
 `npx wrangler d1 execute william-and-main --local --command "DELETE FROM docs; DELETE FROM tokens; DELETE FROM hits"`

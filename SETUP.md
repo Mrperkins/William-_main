@@ -30,6 +30,7 @@ Open **Actions, Put the site online, Run workflow**. It takes two or three minut
 
 ## 4. Stripe
 
+- Sign in to your portal first, in the same browser. In test mode only you can see the payment form.
 - In test mode, sign up on your own site with the card 4242 4242 4242 4242.
 - Turn on Apple Pay, Google Pay and Link under Settings, Payment methods.
 - The page where clients change their card and see invoices sets itself up the first time someone opens it.
